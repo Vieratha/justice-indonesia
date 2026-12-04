@@ -1,5 +1,6 @@
 import { chapterProgress, CHAPTER_1, COMPLETION_THRESHOLD } from '../../data/mock/chapter'
-import { CONSEQUENCE_KINDS } from '../../data/mock/proceedings'
+import { CONSEQUENCE_KINDS, OUTCOME_LABEL } from '../../data/mock/proceedings'
+import { progressOf } from '../../state/casework'
 import { Badge, CaseStatusBadge } from '../components/Badge'
 import { Card } from '../components/Card'
 import { EmptyState } from '../components/EmptyState'
@@ -8,10 +9,13 @@ import { LINK_CLASS } from '../components/linkStyle'
 import { ProgressBar } from '../components/ProgressBar'
 import { PrototypeTag } from '../components/PrototypeTag'
 import { PageHeader } from '../layout/PageHeader'
+import { useCasework, useLiveCases } from '../caseworkContext'
 
 // Penutup Bab (Batch 2 Phase 5). Locked until GDD §3.4 is met; the story ending and the move to Bab 2 are Tahap 5.
 export function ChapterEnd() {
-  const { cases, resolved, needed, mainDone, open } = chapterProgress(CHAPTER_1)
+  const { work } = useCasework()
+  const outcome = (id: string) => progressOf(work, id).outcome
+  const { cases, resolved, needed, mainDone, open } = chapterProgress(CHAPTER_1, useLiveCases())
 
   return (
     <>
@@ -29,7 +33,7 @@ export function ChapterEnd() {
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0">
                   <span className="block text-ink">{c.title}</span>
-                  <span className="block text-xs text-ink-soft">{c.isMainCase ? 'Perkara utama' : 'Perkara sampingan'} · hasil: belum ada</span>
+                  <span className="block text-xs text-ink-soft">{c.isMainCase ? 'Perkara utama' : 'Perkara sampingan'} · hasil: {outcome(c.id) ? OUTCOME_LABEL[outcome(c.id)!] : 'belum ada'}</span>
                 </span>
                 <CaseStatusBadge status={c.status} />
               </li>

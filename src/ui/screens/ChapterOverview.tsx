@@ -1,5 +1,6 @@
 import { chapterProgress, CHAPTER_1, COMPLETION_THRESHOLD } from '../../data/mock/chapter'
-import { CATEGORY_LABEL, DIFFICULTY_LABEL, findCase, type CaseIndexEntry } from '../../data/mock/cases'
+import { CATEGORY_LABEL, DIFFICULTY_LABEL, type CaseIndexEntry } from '../../data/mock/cases'
+import { useLiveCases } from '../caseworkContext'
 import { Badge, CaseStatusBadge } from '../components/Badge'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -21,8 +22,8 @@ const COLUMNS: Column<CaseIndexEntry>[] = [
 ]
 
 export function ChapterOverview() {
-  const { cases, resolved, needed, mainDone, open } = chapterProgress(CHAPTER_1)
-  const main = findCase(CHAPTER_1.mainCaseId)!
+  const { cases, resolved, needed, mainDone, open } = chapterProgress(CHAPTER_1, useLiveCases())
+  const main = cases.find((c) => c.id === CHAPTER_1.mainCaseId)!
 
   return (
     <>

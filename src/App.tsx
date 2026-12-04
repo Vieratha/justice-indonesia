@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { MOCK_PLAYER } from './data/mock/player'
+import { initialCasework, type Casework, type Outcome } from './state/casework'
 import { OUTFITS, professionLabel } from './state/character'
 import { createProfile, listProfiles, migrateLegacyData, profileName, updateProfile, validSaves, writeSave, type CharacterProfile, type SaveGame } from './state/save'
 import { Avatar } from './ui/avatar/Avatar'
 import { ToastProvider } from './ui/components/Toast'
 import { useToast } from './ui/components/toastContext'
+import { CaseworkContext } from './ui/caseworkContext'
 import { AppShell } from './ui/layout/AppShell'
 import { navigate, useRoute, type Route } from './ui/router'
 import { CareerProfile } from './ui/screens/CareerProfile'
@@ -25,7 +27,7 @@ import { applyTheme, DEFAULT_THEME, type ThemeId } from './ui/theme'
 // Runs before the first render so the Main Menu already sees migrated profiles. Idempotent (state/save.ts).
 const migration = migrateLegacyData()
 
-type Session = { profile: CharacterProfile; chapter: number }
+type Session = { profile: CharacterProfile; chapter: number; casework: Casework }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -39,7 +41,7 @@ function Screen({ route, session, rank, office, onThemeChange }: { route: Route;
     case 'dev-components': return <ComponentCatalog />
     case 'not-found': return <NotFound path={route.path} />
     case 'settings': return <Settings theme={session.profile.preferences.theme} onThemeChange={onThemeChange} />
-    case 'saves': return <SaveScreen profile={session.profile} chapter={session.chapter} />
+    case 'saves': return <SaveScreen profile={session.profile} chapter={session.chapter} casework={session.casework} />
     case 'notifications': return <Notifications />
     case 'chapter-end': return <ChapterEnd />
     case 'menu': return null
@@ -71,7 +73,7 @@ function Game() {
     prevRoute.current = route.name
     if (!leftGame || !session) return
     try {
-      writeSave(session.profile.id, 'auto', { chapter: session.chapter })
+      writeSave(session.profile.id, 'auto', { chapter: session.chapter, casework: session.casework })
     } catch (e) {
       toast({ title: 'Autosave gagal', message: `${errorText(e)} Autosave sebelumnya tidak berubah.`, tone: 'danger' })
     }
@@ -83,7 +85,8 @@ function Game() {
 
   const play = (profile: CharacterProfile, save: SaveGame) => {
     setPicker(null)
-    setSession({ profile, chapter: save.chapter })
+    // Saves from before Tahap 4 have no casework: the case engine starts fresh for them.
+    setSession({ profile, chapter: save.chapter, casework: save.casework ?? initialCasework() })
     navigate('/office')
   }
 
@@ -115,13 +118,14 @@ function Game() {
       toast({ title: 'Karakter tidak tersimpan', message: errorText(e), tone: 'danger' })
       return
     }
+    const casework = initialCasework()
     try {
-      writeSave(profile.id, 'auto', { chapter: 1 })
+      writeSave(profile.id, 'auto', { chapter: 1, casework })
     } catch (e) {
       toast({ title: 'Autosave awal gagal', message: errorText(e), tone: 'warning' })
     }
     setCreating(null)
-    setSession({ profile, chapter: 1 })
+    setSession({ profile, chapter: 1, casework })
     navigate('/office')
   }
 
@@ -154,16 +158,38 @@ function Game() {
     }
   }
 
+  // One engine action (Tahap 4). Errors leave the state unchanged. A new day is a checkpoint, so it autosaves.
+  const act = (fn: (s: Casework) => Outcome) => {
+    const out = fn(session.casework)
+    if (!out.ok) {
+      toast({ title: 'Tindakan tidak dapat dilakukan', message: out.error, tone: 'warning' })
+      return false
+    }
+    setSession({ ...session, casework: out.state })
+    if (out.message) toast({ title: out.message, tone: 'info' })
+    if (out.state.day !== session.casework.day) {
+      try {
+        writeSave(session.profile.id, 'auto', { chapter: session.chapter, casework: out.state })
+      } catch (e) {
+        toast({ title: 'Autosave gagal', message: `${errorText(e)} Autosave sebelumnya tidak berubah.`, tone: 'danger' })
+      }
+    }
+    return true
+  }
+  const { energy, energyMax, budget, day, dayMax } = session.casework
+
   return (
+    <CaseworkContext value={{ work: session.casework, act }}>
     <AppShell
       route={route}
       title={`${professionLabel(character.profession)} ${profileName(session.profile)}`}
       portrait={<Avatar appearance={character.appearance} outfit={OUTFITS.find((o) => o.id === character.clothing.kantor)!} view="portrait" label={`Potret ${profileName(session.profile)}`} className="h-full w-full" />}
       office={office}
       rank={rank}
-      chapter={session.chapter} resources={MOCK_PLAYER.resources} onSave={() => navigate('/saves')}>
+      chapter={session.chapter} resources={{ energy, energyMax, budget, day, dayMax }} onSave={() => navigate('/saves')}>
       <Screen route={route} session={session} rank={rank} office={office} onThemeChange={changeTheme} />
     </AppShell>
+    </CaseworkContext>
   )
 }
 

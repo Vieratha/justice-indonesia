@@ -1,5 +1,6 @@
 import { casesNeeded, CHAPTER_1, COMPLETION_THRESHOLD, isResolved, OFFICE_AGENDA } from '../../data/mock/chapter'
-import { CASE_INDEX, CATEGORY_LABEL, findCase } from '../../data/mock/cases'
+import { CATEGORY_LABEL, findCase } from '../../data/mock/cases'
+import { useLiveCases } from '../caseworkContext'
 import { MOCK_NOTIFICATIONS } from '../../data/mock/notifications'
 import { MOCK_PLAYER } from '../../data/mock/player'
 import { profileName, type CharacterProfile } from '../../state/save'
@@ -14,6 +15,7 @@ import { PageHeader } from '../layout/PageHeader'
 // Office Dashboard (Batch 2 Phase 2): briefing view of the day. Mock data; the chapter engine arrives in Tahap 5.
 
 export function Office({ profile }: { profile: CharacterProfile }) {
+  const CASE_INDEX = useLiveCases()
   const r = MOCK_PLAYER.resources
   const resolved = CASE_INDEX.filter((c) => isResolved(c.status)).length
   const unread = MOCK_NOTIFICATIONS.filter((n) => !n.read)

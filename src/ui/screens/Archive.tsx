@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isResolved } from '../../data/mock/chapter'
-import { CASE_INDEX, CATEGORY_LABEL, type CaseIndexEntry } from '../../data/mock/cases'
+import { CATEGORY_LABEL, type CaseIndexEntry } from '../../data/mock/cases'
+import { useLiveCases } from '../caseworkContext'
 import { OFFICE_ARCHIVE, OUTCOME_LABEL, type ArchivedCase } from '../../data/mock/proceedings'
 import { Badge, CaseStatusBadge } from '../components/Badge'
 import { Card } from '../components/Card'
@@ -32,6 +33,7 @@ const OFFICE: Column<ArchivedCase>[] = [
 ]
 
 export function Archive() {
+  const CASE_INDEX = useLiveCases()
   const [filter, setFilter] = useState<Filter>('semua')
   const rows = CASE_INDEX.filter((c) => filter === 'semua' || (filter === 'selesai') === isResolved(c.status))
   const finished = CASE_INDEX.filter((c) => isResolved(c.status))

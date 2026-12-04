@@ -71,6 +71,8 @@ export type Evidence = {
   exculpatory: boolean
   chainOfCustody: string[]
   admissibility: 'sah' | 'dipersoalkan' | 'tidak_sah' | 'belum_dinilai'
+  /** Not in the received file: it appears only through the investigation (GDD §7.3). */
+  hidden?: boolean
 }
 
 // GDD §6.3 — a link is a player's note, never proof of guilt.
@@ -101,8 +103,11 @@ export type InvestigationRequest = {
   energy: number
   budget: number
   days: number
+  /** Starting state for the prototype seed; the case engine tracks it afterwards. */
   status: 'tersedia' | 'diproses' | 'selesai'
   result?: string
+  /** Hidden evidence this request brings to light when it finishes. */
+  reveals?: string
 }
 
 export type Chapter = {

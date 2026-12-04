@@ -1,25 +1,24 @@
 import { useState, type ReactNode } from 'react'
 import {
-  ADMISSIBILITY_LABEL, AUTHENTICITY_LABEL, CASE_DETAILS, caseEvidence, caseRequests, caseWitnesses, EVIDENCE_TYPE_LABEL, LINK_LABEL, RATING_LABEL,
+  ADMISSIBILITY_LABEL, AUTHENTICITY_LABEL, CASE_DETAILS, caseEvidence, caseRequests, caseWitnesses, EVIDENCE, EVIDENCE_TYPE_LABEL, LINK_LABEL, RATING_LABEL,
   REQUEST_KIND_LABEL, ROLE_LABEL, TOPIC_LABEL,
 } from '../../data/mock/caseFiles'
 import { CATEGORY_LABEL, type CaseIndexEntry } from '../../data/mock/cases'
 import { MOCK_NOTIFICATIONS } from '../../data/mock/notifications'
 import { formatRupiah } from '../../data/mock/player'
-import type { EvidenceLink, EvidenceLinkType, InvestigationRequest, Person } from '../../types/game'
+import { addLink, ask, COSTS, endDay, evidenceFor, examine, isClosed, progressOf, removeLink, requestState, submitRequest } from '../../state/casework'
+import type { EvidenceLinkType, Person } from '../../types/game'
+import { useCasework } from '../caseworkContext'
 import { Badge, type Tone } from '../components/Badge'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { DocumentSheet } from '../components/DocumentSheet'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
-import { PrototypeTag } from '../components/PrototypeTag'
 import { Stamp } from '../components/Stamp'
-import { useToast } from '../components/toastContext'
 import { CHOICE_CLASS as pick } from '../components/linkStyle'
 
-// Case tabs for Batch 2 Phase 3. Mock data only.
-// shortcut: board links, asked questions and submitted requests live in component state and reset on tab change; persist them when the case engine lands (Tahap 4–5).
+// Case tabs (Batch 2 Phase 3; Tahap 4 engine). Every action goes through state/casework.ts and is saved with the game.
 
 export const Note = ({ children }: { children: ReactNode }) => (
   <div role="note" className="mb-6 flex gap-3 rounded border border-line bg-paper px-4 py-3 text-sm text-ink">
@@ -28,6 +27,9 @@ export const Note = ({ children }: { children: ReactNode }) => (
   </div>
 )
 
+
+/** Closed cases stay readable; their actions are hidden so they are not worked on again by accident. */
+const ClosedNote = () => <Note>Perkara ini sudah selesai. Catatannya dapat dibaca, tetapi tidak dapat diubah.</Note>
 
 function PersonRows({ p }: { p: Person }) {
   return <>{[p.name, p.age ? `${p.age} tahun` : '', p.occupation, p.address, p.note].filter(Boolean).join(' · ')}</>
@@ -67,23 +69,21 @@ export function CaseFileTab({ c }: { c: CaseIndexEntry }) {
 
 const AUTH_TONE: Record<string, Tone> = { terverifikasi: 'success', belum_diverifikasi: 'neutral', diragukan: 'warning' }
 
-/** Papan Bukti (GDD §6): evidence attributes plus player link notes. */
+/** Papan Bukti (GDD §6): examine evidence, then note how pieces relate. Notes never prove guilt. */
 export function EvidenceBoardTab({ c }: { c: CaseIndexEntry }) {
-  const evidence = caseEvidence(c.id)
+  const { work, act } = useCasework()
+  const p = progressOf(work, c.id)
+  const evidence = evidenceFor(work, c.id)
   const [selected, setSelected] = useState(evidence[0]?.id)
-  const [links, setLinks] = useState<EvidenceLink[]>([])
   const [to, setTo] = useState('')
   const [type, setType] = useState<EvidenceLinkType>('supports')
   const e = evidence.find((x) => x.id === selected)
   const title = (id: string) => evidence.find((x) => x.id === id)?.title ?? id
   if (!e) return <EmptyState icon="folder" title="Belum ada bukti" message="Bukti untuk perkara ini belum dimuat." />
-  const others = evidence.filter((x) => x.id !== e.id)
+  const seen = p.examined.includes(e.id)
+  const closed = isClosed(p.status)
+  const others = evidence.filter((x) => x.id !== e.id && p.examined.includes(x.id))
   const target = others.some((x) => x.id === to) ? to : others[0]?.id ?? ''
-
-  const add = () => {
-    if (!target || links.some((l) => l.from === e.id && l.to === target)) return
-    setLinks([...links, { from: e.id, to: target, type }])
-  }
   const attrs: [string, ReactNode][] = [
     ['Jenis', EVIDENCE_TYPE_LABEL[e.type]],
     ['Sumber', e.source],
@@ -96,14 +96,19 @@ export function EvidenceBoardTab({ c }: { c: CaseIndexEntry }) {
 
   return (
     <>
-      <Note>Hubungan antarbukti adalah catatan kerja Anda, bukan pembuktian otomatis atas kesalahan tersangka. Bukti yang meringankan tetap harus dinilai.</Note>
+      {closed && <ClosedNote />}
+      <Note>Periksa bukti untuk melihat atribut dan faktanya. Hubungan antarbukti adalah catatan kerja Anda, bukan pembuktian otomatis atas kesalahan tersangka. Bukti yang meringankan tetap harus dinilai.</Note>
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <Card title={`Bukti (${evidence.length})`}>
+        <Card title={`Bukti (${p.examined.filter((id) => evidence.some((x) => x.id === id)).length}/${evidence.length} diperiksa)`}>
           <ul className="space-y-2">
             {evidence.map((x) => (
               <li key={x.id}>
                 <button type="button" aria-pressed={x.id === e.id} onClick={() => setSelected(x.id)} className={pick(x.id === e.id)}>
-                  <span className="block text-xs text-ink-soft">{x.id.toUpperCase()} · {EVIDENCE_TYPE_LABEL[x.type]}</span>
+                  <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
+                    {x.id.toUpperCase()} · {EVIDENCE_TYPE_LABEL[x.type]}
+                    {x.hidden && <Badge tone="brass">Temuan</Badge>}
+                    {p.examined.includes(x.id) ? <Badge tone="success">Diperiksa</Badge> : <Badge>Belum diperiksa</Badge>}
+                  </span>
                   <span className="block font-medium">{x.title}</span>
                 </button>
               </li>
@@ -112,56 +117,67 @@ export function EvidenceBoardTab({ c }: { c: CaseIndexEntry }) {
         </Card>
 
         <div className="space-y-6">
-          <Card title={e.title} actions={e.exculpatory ? <Badge tone="info">Meringankan</Badge> : undefined}>
+          <Card title={e.title} actions={seen && e.exculpatory ? <Badge tone="info">Meringankan</Badge> : undefined}>
             <p className="text-sm text-ink">{e.description}</p>
-            <dl className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-              {attrs.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3 border-b border-line py-1">
-                  <dt className="text-ink-soft">{k}</dt>
-                  <dd className="text-right text-ink">{v}</dd>
+            {!seen ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-line bg-beige/40 px-4 py-3 text-sm">
+                <span className="text-ink-soft">Atribut, fakta, dan rantai penguasaan tampil setelah bukti diperiksa.</span>
+                {!closed && <Button size="sm" variant="primary" onClick={() => act((st) => examine(st, c.id, e.id))}>Periksa bukti · Energi {COSTS.examine}</Button>}
+              </div>
+            ) : (
+              <>
+                <dl className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+                  {attrs.map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-3 border-b border-line py-1">
+                      <dt className="text-ink-soft">{k}</dt>
+                      <dd className="text-right text-ink">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <p className="font-medium text-ink">Fakta pendukung</p>
+                    {e.supportingFacts.length ? <ul className="mt-1 list-disc pl-5 text-ink-soft">{e.supportingFacts.map((f) => <li key={f}>{f}</li>)}</ul> : <p className="mt-1 text-ink-soft">—</p>}
+                  </div>
+                  <div>
+                    <p className="font-medium text-ink">Fakta yang bertentangan</p>
+                    {e.contradictingFacts.length ? <ul className="mt-1 list-disc pl-5 text-ink-soft">{e.contradictingFacts.map((f) => <li key={f}>{f}</li>)}</ul> : <p className="mt-1 text-ink-soft">—</p>}
+                  </div>
                 </div>
-              ))}
-            </dl>
-            <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-              <div>
-                <p className="font-medium text-ink">Fakta pendukung</p>
-                {e.supportingFacts.length ? <ul className="mt-1 list-disc pl-5 text-ink-soft">{e.supportingFacts.map((f) => <li key={f}>{f}</li>)}</ul> : <p className="mt-1 text-ink-soft">—</p>}
-              </div>
-              <div>
-                <p className="font-medium text-ink">Fakta yang bertentangan</p>
-                {e.contradictingFacts.length ? <ul className="mt-1 list-disc pl-5 text-ink-soft">{e.contradictingFacts.map((f) => <li key={f}>{f}</li>)}</ul> : <p className="mt-1 text-ink-soft">—</p>}
-              </div>
-            </div>
-            <p className="mt-4 text-sm font-medium text-ink">Rantai penguasaan</p>
-            <ol className="mt-1 list-decimal pl-5 text-sm text-ink-soft">{e.chainOfCustody.map((s) => <li key={s}>{s}</li>)}</ol>
+                <p className="mt-4 text-sm font-medium text-ink">Rantai penguasaan</p>
+                <ol className="mt-1 list-decimal pl-5 text-sm text-ink-soft">{e.chainOfCustody.map((x) => <li key={x}>{x}</li>)}</ol>
+              </>
+            )}
           </Card>
 
-          <Card title="Catatan hubungan" actions={<PrototypeTag note="Catatan belum tersimpan" />}>
-            {others.length > 0 && (
-              <div className="flex flex-wrap items-end gap-3 text-sm">
-                <label className="flex flex-col gap-1">
-                  <span className="text-ink-soft">Hubungan</span>
-                  <select value={type} onChange={(ev) => setType(ev.target.value as EvidenceLinkType)} className="rounded border border-line bg-paper px-2 py-1.5 text-ink">
-                    {Object.entries(LINK_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                </label>
-                <label className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="text-ink-soft">Terhadap bukti</span>
-                  <select value={target} onChange={(ev) => setTo(ev.target.value)} className="w-full rounded border border-line bg-paper px-2 py-1.5 text-ink">
-                    {others.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-                  </select>
-                </label>
-                <Button size="sm" variant="primary" onClick={add}>Tambah catatan</Button>
-              </div>
-            )}
-            {links.length === 0
+          <Card title="Catatan hubungan">
+            {closed ? null : !seen || others.length === 0
+              ? <p className="text-sm text-ink-soft">Catatan hubungan dapat dibuat antara dua bukti yang sudah diperiksa.</p>
+              : (
+                <div className="flex flex-wrap items-end gap-3 text-sm">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-ink-soft">Hubungan</span>
+                    <select value={type} onChange={(ev) => setType(ev.target.value as EvidenceLinkType)} className="rounded border border-line bg-paper px-2 py-1.5 text-ink">
+                      {Object.entries(LINK_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  </label>
+                  <label className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-ink-soft">Terhadap bukti</span>
+                    <select value={target} onChange={(ev) => setTo(ev.target.value)} className="w-full rounded border border-line bg-paper px-2 py-1.5 text-ink">
+                      {others.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                    </select>
+                  </label>
+                  <Button size="sm" variant="primary" onClick={() => act((st) => addLink(st, c.id, { from: e.id, to: target, type }))}>Tambah catatan</Button>
+                </div>
+              )}
+            {p.links.length === 0
               ? <p className="mt-4 text-sm text-ink-soft">Belum ada catatan hubungan.</p>
               : (
                 <ul className="mt-4 divide-y divide-line text-sm">
-                  {links.map((l) => (
+                  {p.links.map((l) => (
                     <li key={l.from + l.to} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <span className="min-w-0 text-ink">{title(l.from)} <Badge tone="brass">{LINK_LABEL[l.type]}</Badge> {title(l.to)}</span>
-                      <Button size="sm" variant="ghost" onClick={() => setLinks(links.filter((x) => x !== l))}>Hapus</Button>
+                      {!closed && <Button size="sm" variant="ghost" onClick={() => act((st) => removeLink(st, c.id, l))}>Hapus</Button>}
                     </li>
                   ))}
                 </ul>
@@ -175,24 +191,27 @@ export function EvidenceBoardTab({ c }: { c: CaseIndexEntry }) {
 
 /** Pemeriksaan Saksi (GDD §7.1): prepared questions by topic; answers may open contradictions. */
 export function InterviewTab({ c }: { c: CaseIndexEntry }) {
+  const { work, act } = useCasework()
   const witnesses = caseWitnesses(c.id)
   const [selected, setSelected] = useState(witnesses[0]?.id)
-  const [asked, setAsked] = useState<Record<string, number[]>>({})
   const w = witnesses.find((x) => x.id === selected)
   if (!w) return <EmptyState icon="career" title="Belum ada saksi" message="Daftar orang yang dapat diperiksa belum dimuat." />
-  const done = asked[w.id] ?? []
-  const evidenceTitle = (id: string) => caseEvidence(c.id).find((e) => e.id === id)?.title ?? id
+  const { asked, status } = progressOf(work, c.id)
+  const closed = isClosed(status)
+  const done = w.interview.map((_, i) => i).filter((i) => asked.includes(`${w.id}#${i}`))
+  const evidenceTitle = (id: string) => EVIDENCE.find((e) => e.id === id)?.title ?? id
 
   return (
     <>
-      <Note>Pilih pertanyaan berdasarkan dasar pemeriksaan. Jawaban dapat membuka informasi baru atau kontradiksi yang masih perlu Anda uji.</Note>
+      {closed && <ClosedNote />}
+      <Note>Pilih pertanyaan berdasarkan dasar pemeriksaan. Setiap pertanyaan memakai {COSTS.question} energi. Jawaban dapat membuka informasi baru atau kontradiksi yang masih perlu Anda uji.</Note>
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <Card title={`Daftar pemeriksaan (${witnesses.length})`}>
           <ul className="space-y-2">
             {witnesses.map((x) => (
               <li key={x.id}>
                 <button type="button" aria-pressed={x.id === w.id} onClick={() => setSelected(x.id)} className={pick(x.id === w.id)}>
-                  <span className="block text-xs text-ink-soft">{ROLE_LABEL[x.role]}</span>
+                  <span className="block text-xs text-ink-soft">{ROLE_LABEL[x.role]} · {x.interview.filter((_, i) => asked.includes(`${x.id}#${i}`)).length}/{x.interview.length} pertanyaan</span>
                   <span className="block font-medium">{x.name}</span>
                 </button>
               </li>
@@ -206,8 +225,8 @@ export function InterviewTab({ c }: { c: CaseIndexEntry }) {
             <ul className="mt-4 grid gap-2 sm:grid-cols-2">
               {w.interview.map((q, i) => (
                 <li key={i}>
-                  <button type="button" disabled={done.includes(i)} onClick={() => setAsked({ ...asked, [w.id]: [...done, i] })} className={`${pick(false)} disabled:cursor-default disabled:opacity-60`}>
-                    <span className="block text-xs text-ink-soft">{TOPIC_LABEL[q.topic]}</span>
+                  <button type="button" disabled={closed || done.includes(i)} onClick={() => act((st) => ask(st, c.id, w.id, i))} className={`${pick(false)} disabled:cursor-default disabled:opacity-60`}>
+                    <span className="block text-xs text-ink-soft">{TOPIC_LABEL[q.topic]}{done.includes(i) ? ' · sudah diajukan' : ''}</span>
                     <span className="block">{q.question}</span>
                   </button>
                 </li>
@@ -215,7 +234,7 @@ export function InterviewTab({ c }: { c: CaseIndexEntry }) {
             </ul>
           </Card>
 
-          <Card title="Catatan pemeriksaan" actions={<PrototypeTag note="Catatan belum tersimpan" />}>
+          <Card title="Catatan pemeriksaan">
             {done.length === 0
               ? <p className="text-sm text-ink-soft">Belum ada pertanyaan yang diajukan.</p>
               : (
@@ -244,43 +263,46 @@ export function InterviewTab({ c }: { c: CaseIndexEntry }) {
   )
 }
 
-const REQUEST_STATUS: Record<InvestigationRequest['status'], { label: string; tone: Tone }> = {
+const REQUEST_STATUS: Record<'tersedia' | 'diproses' | 'selesai', { label: string; tone: Tone }> = {
   tersedia: { label: 'Dapat diajukan', tone: 'neutral' }, diproses: { label: 'Diproses', tone: 'info' }, selesai: { label: 'Selesai', tone: 'success' },
 }
 
-/** Pusat Investigasi (GDD §7.2–7.3): requests with cost and duration, plus case developments. */
+/** Pusat Investigasi (GDD §7.2–7.3): requests cost energy, budget and days; results arrive as developments. */
 export function InvestigationTab({ c }: { c: CaseIndexEntry }) {
-  const toast = useToast()
-  const [submitted, setSubmitted] = useState<string[]>([])
-  const requests = caseRequests(c.id).map((r) => (submitted.includes(r.id) ? { ...r, status: 'diproses' as const } : r))
-  const developments = MOCK_NOTIFICATIONS.filter((n) => n.caseId === c.id)
-
-  const submit = (r: InvestigationRequest) => {
-    setSubmitted([...submitted, r.id])
-    toast({ title: 'Permintaan diajukan', message: `${r.title}. Hasil diperkirakan dalam ${r.days} hari. Prototipe: sumber daya belum dikurangi.`, tone: 'info' })
-  }
+  const { work, act } = useCasework()
+  const p = progressOf(work, c.id)
+  const requests = caseRequests(c.id)
+  const closed = isClosed(p.status)
+  // Engine developments first (newest on top), then the prototype's earlier briefing notes.
+  const developments = [
+    ...work.log.filter((d) => d.caseId === c.id).reverse().map((d) => ({ id: d.id, title: d.title, body: d.body, meta: `${d.source} · hari ${d.day}` })),
+    ...MOCK_NOTIFICATIONS.filter((n) => n.caseId === c.id).map((n) => ({ id: n.id, title: n.title, body: n.body, meta: `${n.source} · ${n.date}` })),
+  ]
 
   return (
     <>
-      <Note>Setiap permintaan memakai energi, anggaran, dan waktu, serta harus diajukan melalui jalur yang sesuai kewenangan. Hasilnya tetap harus Anda nilai sebelum dipakai.</Note>
+      {closed && <ClosedNote />}
+      <Note>Setiap permintaan memakai energi, anggaran, dan waktu, serta harus diajukan melalui jalur yang sesuai kewenangan. Hasil tiba setelah beberapa hari; tetap Anda yang menilai apakah hasilnya layak dipakai.</Note>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card title="Permintaan pemeriksaan">
+        <Card title="Permintaan pemeriksaan" actions={<Button size="sm" onClick={() => act(endDay)}>Akhiri hari {work.day}</Button>}>
           <ul className="space-y-3">
             {requests.map((r) => {
-              const s = REQUEST_STATUS[r.status]
+              const state = requestState(work, r)
+              const st = REQUEST_STATUS[state]
               return (
                 <li key={r.id} className="rounded border border-line bg-beige/40 p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                     <span>{REQUEST_KIND_LABEL[r.kind]}</span>
-                    <Badge tone={s.tone}>{s.label}</Badge>
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                    {state === 'diproses' && <span>hasil tiba hari {p.requests[r.id].readyDay}</span>}
                   </div>
                   <h3 className="mt-2 font-serif text-base text-ink">{r.title}</h3>
                   <p className="mt-1 text-ink-soft">{r.detail}</p>
                   <p className="mt-1 text-ink-soft">Melalui: {r.via}</p>
-                  {r.result && <p className="mt-3 rounded border border-line bg-paper px-3 py-2 font-serif text-ink"><span className="font-sans font-medium">Hasil:</span> {r.result}</p>}
+                  {state === 'selesai' && r.result && <p className="mt-3 rounded border border-line bg-paper px-3 py-2 font-serif text-ink"><span className="font-sans font-medium">Hasil:</span> {r.result}</p>}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="tabular-nums text-ink-soft">Energi {r.energy} · {r.budget ? formatRupiah(r.budget) : 'Tanpa biaya'} · {r.days} hari</span>
-                    {r.status === 'tersedia' && <Button size="sm" variant="primary" onClick={() => submit(r)}>Ajukan</Button>}
+                    {state === 'tersedia' && !closed && <Button size="sm" variant="primary" onClick={() => act((s) => submitRequest(s, c.id, r.id))}>Ajukan</Button>}
                   </div>
                 </li>
               )
@@ -297,7 +319,7 @@ export function InvestigationTab({ c }: { c: CaseIndexEntry }) {
                   <li key={n.id}>
                     <p className="font-medium text-ink">{n.title}</p>
                     <p className="text-ink">{n.body}</p>
-                    <p className="text-xs text-ink-soft">{n.source} · {n.date}</p>
+                    <p className="text-xs text-ink-soft">{n.meta}</p>
                   </li>
                 ))}
               </ul>

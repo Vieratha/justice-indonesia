@@ -1,4 +1,5 @@
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/theme.ts'
+import { normalizeCasework, type Casework } from './casework.ts'
 import { defaultCharacter, displayName, normalizeCharacter, splitName, type CharacterData } from './character.ts'
 
 // Local persistence (Tahap 1). One LocalStorage key per record (D7):
@@ -44,12 +45,13 @@ export type CharacterProfile = {
 
 export const profileName = (p: CharacterProfile) => displayName(p.character.identity)
 
-/** Progress only. Resources, cases and stats are added when those systems exist. */
+/** Progress. `casework` (Tahap 4) is optional: older saves without it start the case engine fresh. */
 export type SaveGame = {
   version: typeof SAVE_VERSION
   profileId: string
   slot: SlotId
   chapter: number
+  casework?: Casework
   savedAt: string
 }
 
@@ -92,7 +94,11 @@ function parseProfile(v: unknown, id: string): CharacterProfile | null {
 function parseSave(v: unknown, profileId: string, slot: SlotId): SaveGame | null {
   if (!isObj(v) || v.version !== SAVE_VERSION || v.profileId !== profileId || v.slot !== slot) return null
   if (!Number.isInteger(v.chapter) || (v.chapter as number) < 1 || !isDate(v.savedAt)) return null
-  return v as SaveGame
+  const save = { ...(v as SaveGame) }
+  const casework = normalizeCasework(v.casework)
+  if (casework) save.casework = casework
+  else delete save.casework // unreadable casework: the game starts the case engine fresh, the save stays loadable
+  return save
 }
 
 /** Writes and reads back. Throws SaveError on failure; a failed setItem leaves the previous value intact. */
@@ -236,11 +242,11 @@ export function updateProfile(profile: CharacterProfile, patch: Partial<Pick<Cha
  * Writes progress to a slot. Manual overwrites are confirmed by the UI before calling this.
  * Autosave never replaces an unreadable autosave record (D2): it throws instead.
  */
-export function writeSave(profileId: string, slot: SlotId, progress: { chapter: number }): SaveGame {
+export function writeSave(profileId: string, slot: SlotId, progress: { chapter: number; casework?: Casework }): SaveGame {
   if (slot === 'auto' && readSlot(profileId, 'auto').status === 'broken') {
     throw new SaveError('Autosave tidak ditulis karena data autosave sebelumnya rusak.')
   }
-  const save: SaveGame = { version: SAVE_VERSION, profileId, slot, chapter: progress.chapter, savedAt: new Date().toISOString() }
+  const save: SaveGame = { version: SAVE_VERSION, profileId, slot, chapter: progress.chapter, ...(progress.casework && { casework: progress.casework }), savedAt: new Date().toISOString() }
   writeVerified(saveKey(profileId, slot), save)
   return save
 }

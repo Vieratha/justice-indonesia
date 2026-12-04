@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { professionLabel } from '../../state/character'
+import type { Casework } from '../../state/casework'
 import { listProfiles, profileName, readSlot, SLOTS, validSaves, writeSave, deleteProfile, deleteSave, type CharacterProfile, type ProfileEntry, type SaveGame, type SlotId, type SlotState } from '../../state/save'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -143,7 +144,7 @@ export function ContinueScreen({ initialProfileId, onLoad, onEditDraft, onBack }
  * In-game "Simpan & Muat" (/saves). Tahap 1 scope: saving to a manual slot only; loading lives in Main Menu › Lanjutkan.
  * Autosave is shown read-only.
  */
-export function SaveScreen({ profile, chapter }: { profile: CharacterProfile; chapter: number }) {
+export function SaveScreen({ profile, chapter, casework }: { profile: CharacterProfile; chapter: number; casework: Casework }) {
   const toast = useToast()
   const read = () => SLOTS.map((s) => readSlot(profile.id, s))
   const [slots, setSlots] = useState(read)
@@ -151,7 +152,7 @@ export function SaveScreen({ profile, chapter }: { profile: CharacterProfile; ch
 
   const save = (slot: SlotId) => {
     try {
-      writeSave(profile.id, slot, { chapter })
+      writeSave(profile.id, slot, { chapter, casework })
       toast({ title: 'Permainan tersimpan', message: `${slotLabel(slot)} · ${fmt(new Date().toISOString())}`, tone: 'success' })
     } catch (e) {
       toast({ title: 'Gagal menyimpan', message: `${errorText(e)} Simpanan sebelumnya tidak berubah.`, tone: 'danger' })

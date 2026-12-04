@@ -1,4 +1,6 @@
 import { findCase } from '../../data/mock/cases'
+import { progressOf } from '../../state/casework'
+import { useCasework } from '../caseworkContext'
 import { CaseStatusBadge } from '../components/Badge'
 import { EmptyState } from '../components/EmptyState'
 import { Link } from '../components/Link'
@@ -14,7 +16,9 @@ const PANELS = { berkas: CaseFileTab, bukti: EvidenceBoardTab, saksi: InterviewT
 
 // Case-level frame: header + horizontal tabs; each tab is its own panel (Phases 3–4).
 export function CaseWorkspace({ id, tab, profession }: { id: string; tab: CaseTab; profession: Profession }) {
-  const c = findCase(id)
+  const { work } = useCasework()
+  const found = findCase(id)
+  const c = found && { ...found, status: progressOf(work, found.id).status }
   if (!c) {
     return <EmptyState icon="folder" title="Berkas perkara tidak ditemukan" message={`Tidak ada perkara dengan kode "${id}" di Kejaksaan Negeri Adikara.`} action={<Link to="/archive" className={LINK_CLASS}>Buka Arsip Perkara</Link>} />
   }

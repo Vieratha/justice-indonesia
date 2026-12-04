@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { CASE_DETAILS, caseEvidence } from '../../data/mock/caseFiles'
+import { CASE_DETAILS } from '../../data/mock/caseFiles'
+import { assess as assessItem, decide, evidenceFor, isClosed, progressOf, toggleChosen } from '../../state/casework'
+import { useCasework } from '../caseworkContext'
 import type { CaseIndexEntry } from '../../data/mock/cases'
 import {
   ASSESSMENT_LABEL, COURT_CRITERIA, COURT_ROLES, COURT_STAGES, DECISIONS, EVALUATION_ITEMS, OUTCOME_LABEL, SAMPLE_EVALUATION,
@@ -17,9 +19,9 @@ import { PrototypeTag } from '../components/PrototypeTag'
 import { Stamp } from '../components/Stamp'
 import { Note } from './CaseTabs'
 
-// Case tabs for Batch 2 Phase 4: indictment, courtroom, verdict. UI prototypes on mock data.
-// The mechanics behind them (decision effects, courtroom engine, verdict computation) are Tahap 4 work.
-// shortcut: choices live in component state and reset on tab change; persist them with the case engine (Tahap 4).
+// Case tabs for Batch 2 Phase 4: indictment, courtroom, verdict.
+// Tahap 4: evaluation, decision and the indictment draft run on the case engine (state/casework.ts) and are saved.
+// Courtroom and verdict are still layout prototypes.
 
 type Props = { c: CaseIndexEntry; profession: Profession }
 
@@ -27,18 +29,24 @@ const ASSESS_TONE: Record<Assessment, string> = { memadai: 'border-success bg-su
 
 /** Penyusunan Dakwaan (GDD §9): the player's own evaluation, then a decision. Nothing is concluded for them. */
 export function IndictmentTab({ c, profession }: Props) {
-  const [assess, setAssess] = useState<Partial<Record<string, Assessment>>>({})
-  const [decision, setDecision] = useState<DecisionId | null>(null)
-  const [chosen, setChosen] = useState<string[]>([])
+  const { work, act } = useCasework()
+  const [pending, setPending] = useState<DecisionId | null>(null)
   if (profession !== 'jaksa') {
     return <EmptyState icon="document" title="Bagian ini milik penuntut umum" message="Penyusunan dakwaan adalah tugas penuntut umum. Tampilan bagian ini untuk Advokat dirancang pada Tahap 6." />
   }
-  const evidence = caseEvidence(c.id)
+  const p = progressOf(work, c.id)
+  const assess = p.assessment
+  const decision = p.decision
+  const evidence = evidenceFor(work, c.id)
   const d = CASE_DETAILS[c.id]
   const rated = EVALUATION_ITEMS.filter((i) => assess[i]).length
   const notMet = EVALUATION_ITEMS.filter((i) => assess[i] === 'masalah')
-  const selected = evidence.filter((e) => chosen.includes(e.id))
+  const selected = evidence.filter((e) => p.chosen.includes(e.id))
   const exculpatory = evidence.filter((e) => e.exculpatory)
+  const unexamined = evidence.filter((e) => !p.examined.includes(e.id))
+  const choice = pending ?? decision
+  const frozen = p.status === 'prosecution_preparation' || isClosed(p.status)
+  const apply = () => { if (pending && act((st) => decide(st, c.id, pending))) setPending(null) }
 
   return (
     <>
@@ -53,7 +61,7 @@ export function IndictmentTab({ c, profession }: Props) {
                   <div className="flex flex-wrap gap-2">
                     {(Object.keys(ASSESSMENT_LABEL) as Assessment[]).map((a) => (
                       <label key={a} className={`cursor-pointer rounded border px-2.5 py-1 text-xs text-ink has-focus-visible:outline-2 has-focus-visible:outline-brass-dark ${assess[item] === a ? ASSESS_TONE[a] : 'border-line bg-paper hover:bg-beige/60'}`}>
-                        <input type="radio" name={`assess-${item}`} className="sr-only" checked={assess[item] === a} onChange={() => setAssess({ ...assess, [item]: a })} />
+                        <input type="radio" name={`assess-${item}`} className="sr-only" disabled={frozen} checked={assess[item] === a} onChange={() => act((st) => assessItem(st, c.id, item, a))} />
                         {ASSESSMENT_LABEL[a]}
                       </label>
                     ))}
@@ -64,30 +72,37 @@ export function IndictmentTab({ c, profession }: Props) {
           </ul>
         </Card>
 
-        <Card title="Keputusan" actions={<PrototypeTag note="Keputusan belum dijalankan" />}>
+        <Card title="Keputusan" actions={decision ? <Badge tone="brass">Ditetapkan</Badge> : undefined}>
           <fieldset className="space-y-2">
             <legend className="sr-only">Pilih keputusan</legend>
             {DECISIONS.map((o) => (
-              <label key={o.id} className={`${pick(decision === o.id)} flex cursor-pointer items-start gap-2 has-focus-visible:outline-2 has-focus-visible:outline-brass-dark`}>
-                <input type="radio" name="decision" className="mt-1 accent-brass-dark" checked={decision === o.id} onChange={() => setDecision(o.id)} />
+              <label key={o.id} className={`${pick(choice === o.id)} flex cursor-pointer items-start gap-2 has-focus-visible:outline-2 has-focus-visible:outline-brass-dark`}>
+                <input type="radio" name="decision" className="mt-1 accent-brass-dark" disabled={isClosed(p.status)} checked={choice === o.id} onChange={() => setPending(o.id)} />
                 <span>{o.label}</span>
               </label>
             ))}
           </fieldset>
-          {decision && rated < EVALUATION_ITEMS.length && <p className="mt-3 text-sm text-warning">Masih ada {EVALUATION_ITEMS.length - rated} aspek yang belum Anda nilai.</p>}
-          {decision === 'lanjut' && notMet.length > 0 && <p className="mt-3 text-sm text-burgundy">Anda menilai aspek berikut bermasalah: {notMet.join(', ')}.</p>}
-          {decision && decision !== 'lanjut' && <p className="mt-3 text-sm text-ink-soft">Keputusan ini dicatat sebagai draf. Akibatnya terhadap perkara dijalankan oleh mesin perkara pada Tahap 4.</p>}
+          {choice && rated < EVALUATION_ITEMS.length && <p className="mt-3 text-sm text-warning">Masih ada {EVALUATION_ITEMS.length - rated} aspek yang belum Anda nilai.</p>}
+          {choice === 'lanjut' && notMet.length > 0 && <p className="mt-3 text-sm text-burgundy">Anda menilai aspek berikut bermasalah: {notMet.join(', ')}.</p>}
+          {pending && unexamined.length > 0 && <p className="mt-3 text-sm text-warning">{unexamined.length} bukti belum Anda periksa{unexamined.some((e) => e.exculpatory) ? ', termasuk bukti yang meringankan' : ''}.</p>}
+          {pending && pending !== decision && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              <span className="text-sm text-ink-soft">{pending === 'hentikan' || pending === 'lain' ? 'Keputusan ini menutup perkara dan tidak dapat diubah.' : 'Keputusan dapat ditinjau ulang kemudian.'}</span>
+              <Button size="sm" variant="primary" onClick={apply}>Tetapkan keputusan</Button>
+            </div>
+          )}
+          {isClosed(p.status) && <p className="mt-3 text-sm text-ink-soft">Perkara selesai melalui keputusan ini dan tercatat di Arsip Perkara.</p>}
         </Card>
       </div>
 
-      {decision === 'lanjut' && (
+      {decision === 'lanjut' && p.status === 'prosecution_preparation' && (
         <div className="mt-6 grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <Card title="Bukti yang diajukan">
             <ul className="space-y-2 text-sm">
               {evidence.map((e) => (
                 <li key={e.id}>
                   <label className="flex cursor-pointer items-start gap-2 text-ink">
-                    <input type="checkbox" className="mt-1 accent-brass-dark" checked={chosen.includes(e.id)} onChange={() => setChosen(chosen.includes(e.id) ? chosen.filter((x) => x !== e.id) : [...chosen, e.id])} />
+                    <input type="checkbox" className="mt-1 accent-brass-dark" checked={p.chosen.includes(e.id)} onChange={() => act((st) => toggleChosen(st, c.id, e.id))} />
                     <span>{e.title}{e.exculpatory && <> <Badge tone="info">Meringankan</Badge></>}</span>
                   </label>
                 </li>

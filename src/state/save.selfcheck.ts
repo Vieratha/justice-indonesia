@@ -35,6 +35,7 @@ const S = await import('./save.ts')
 const F = await import('../data/mock/caseFiles.ts')
 const K = await import('../data/mock/cases.ts')
 const H = await import('../data/mock/chapter.ts')
+const W = await import('./casework.ts')
 
 const NS = 'justice-indonesia:'
 const legacy = (o: object) => JSON.stringify({ version: 1, playerName: 'Raka Pradipta', chapter: 1, savedAt: '2026-12-04T01:00:00.000Z', ...o })
@@ -143,6 +144,21 @@ check('slots: five manual + autosave, update and theme per profile', () => {
   assert.equal(S.listProfiles()[0].profile?.preferences.theme, 'mawar-arsip')
   assert.equal(q.id, p.id)
   assert.throws(() => S.createProfile('   '))
+})
+
+check('Tahap 4: casework is saved and read back; unreadable casework never blocks loading', () => {
+  reset(); S.migrateLegacyData()
+  const p = S.createProfile('Bima')
+  const work = W.initialCasework()
+  S.writeSave(p.id, 1, { chapter: 1, casework: work })
+  const ok = S.readSlot(p.id, 1)
+  assert.ok(ok.status === 'ok' && JSON.stringify(ok.save.casework) === JSON.stringify(work))
+  S.writeSave(p.id, 2, { chapter: 1 })
+  const old = S.readSlot(p.id, 2)
+  assert.ok(old.status === 'ok' && old.save.casework === undefined, 'saves without casework stay valid')
+  store.setItem(`justice-indonesia:save:${p.id}:3`, JSON.stringify({ version: 2, profileId: p.id, slot: 3, chapter: 1, casework: { version: 9 }, savedAt: new Date().toISOString() }))
+  const bad = S.readSlot(p.id, 3)
+  assert.ok(bad.status === 'ok' && bad.save.casework === undefined)
 })
 
 check('failed autosave keeps the previous autosave', () => {

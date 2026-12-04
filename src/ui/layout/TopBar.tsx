@@ -8,7 +8,7 @@ import { Link } from '../components/Link'
 import { PrototypeTag } from '../components/PrototypeTag'
 import { StatTile } from '../components/StatTile'
 
-const RESOURCE_NOTE = 'Nilai sumber daya masih contoh. Sistem sumber daya dibangun pada Tahap 5.'
+const RESOURCE_NOTE = 'Tindakan perkara memakai energi, anggaran, dan hari. Angka awal dan biaya masih contoh; pemasukan dan penyeimbangan dibangun pada Tahap 5.'
 
 function resourceList(r: Resources): { icon: IconName; label: string; value: string }[] {
   return [

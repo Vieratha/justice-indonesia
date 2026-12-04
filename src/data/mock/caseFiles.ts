@@ -1,6 +1,6 @@
 import type { Evidence, EvidenceCategory, EvidenceLinkType, InterviewTopic, InvestigationKind, InvestigationRequest, Person, Rating, TimelineEntry, Witness } from '../../types/game'
 
-// Full case files for the Chapter 1 cases (Batch 2 Phase 3). Original, fictional content (Kota Adikara).
+// Full case files for the Chapter 1 cases (Batch 2 Phase 3; investigation results added in Tahap 4). Original, fictional content (Kota Adikara).
 // No article numbers: legal references stay descriptive until each one is verified.
 // Admissibility stays 'belum_dinilai' everywhere: judging it is the player's work, not the mock data's.
 
@@ -143,6 +143,49 @@ export const EVIDENCE: Evidence[] = [
     supportingFacts: [], contradictingFacts: ['Bila asli, pembayaran terjadi saat penjual masih hidup.'], exculpatory: true,
     chainOfCustody: ['Diserahkan kepada penyidik, 10 Nov 2026'],
   }),
+  // Found through investigation requests only (hidden until the request finishes).
+  ev({
+    id: 'kk-06', caseId: 'kebun-kopi', type: 'dokumen', title: 'Catatan penjualan UD Tani Subur', hidden: true,
+    description: 'Buku penjualan pemasok mencatat satu pembelian oleh CV Sindara Makmur pada Agustus 2026 senilai Rp 85 juta.',
+    source: 'Pemasok, melalui penyidik', reliability: 'tinggi', relevance: 'tinggi', authenticity: 'terverifikasi',
+    supportingFacts: ['Nilai pembelian tercatat jauh di bawah faktur Rp 210 juta yang diserahkan.'], contradictingFacts: ['CV memang membeli bibit dan pupuk pada Agustus 2026.'], exculpatory: true,
+    chainOfCustody: ['Salinan buku penjualan diserahkan pemasok kepada penyidik'],
+  }),
+  ev({
+    id: 'kk-07', caseId: 'kebun-kopi', type: 'ahli', title: 'Keterangan ahli perkebunan', hidden: true,
+    description: 'Ahli menilai tanaman kopi muda di lahan itu belum dapat menghasilkan panen pada jadwal yang dijanjikan, dengan atau tanpa serangan hama.',
+    source: 'Ahli perkebunan dari perguruan tinggi', reliability: 'tinggi', relevance: 'tinggi', authenticity: 'terverifikasi',
+    supportingFacts: ['Jadwal panen dalam perjanjian tidak sesuai umur tanaman.'], contradictingFacts: ['Serangan hama yang disebut tersangka memang terlihat pada sebagian tanaman.'], exculpatory: false,
+    chainOfCustody: ['Keterangan tertulis diterima dari ahli'],
+  }),
+  ev({
+    id: 'kn-04', caseId: 'koperasi-nelayan', type: 'saksi', title: 'Keterangan penjual mesin perahu', hidden: true,
+    description: 'Penjual mesin di Pelabuhan Wening membenarkan Rusdi menanyakan harga pada Juli 2026, tetapi menyatakan tidak pernah menerima uang muka.',
+    source: 'Penelusuran penyidik', reliability: 'sedang', relevance: 'tinggi', authenticity: 'belum_diverifikasi',
+    supportingFacts: ['Tidak ada uang muka yang diterima penjual.'], contradictingFacts: ['Rencana pembelian mesin memang pernah dibicarakan.'], exculpatory: false,
+    chainOfCustody: ['Keterangan diambil penyidik'],
+  }),
+  ev({
+    id: 'kn-05', caseId: 'koperasi-nelayan', type: 'forensik', title: 'Laporan pemeriksaan notulen rapat', hidden: true,
+    description: 'Tinta dan kertas notulen Juli berbeda dari notulen bulan lain. Laboratorium mencatat perbedaan itu saja belum menunjukkan kapan notulen dibuat.',
+    source: 'Laboratorium Forensik Adikara', reliability: 'tinggi', relevance: 'sedang', authenticity: 'terverifikasi',
+    supportingFacts: ['Notulen Juli dibuat dengan bahan yang berbeda.'], contradictingFacts: ['Waktu pembuatan notulen tidak dapat dipastikan.'], exculpatory: false,
+    chainOfCustody: ['Notulen dikirim ke laboratorium', 'Laporan diterima kembali'],
+  }),
+  ev({
+    id: 'ac-05', caseId: 'akta-cempaka', type: 'forensik', title: 'Laporan pemeriksaan tanda tangan kuitansi', hidden: true,
+    description: 'Contoh tanda tangan pembanding dari tahun 2022–2023 terlalu sedikit. Laboratorium tidak dapat menyimpulkan identik atau tidak.',
+    source: 'Laboratorium Forensik Adikara', reliability: 'tinggi', relevance: 'tinggi', authenticity: 'terverifikasi',
+    supportingFacts: [], contradictingFacts: ['Keaslian kuitansi tetap belum terbantah.'], exculpatory: true,
+    chainOfCustody: ['Kuitansi dikirim ke laboratorium', 'Laporan diterima kembali'],
+  }),
+  ev({
+    id: 'ac-06', caseId: 'akta-cempaka', type: 'dokumen', title: 'Daftar hadir penandatanganan akta', hidden: true,
+    description: 'Mencatat Teguh Santoso dan seorang laki-laki bernama "Joko", tertulis sebagai kerabat penjual. Keluarga Kemuning belum pernah dimintai konfirmasi tentang orang ini.',
+    source: 'Kantor notaris, melalui penyidik', reliability: 'sedang', relevance: 'tinggi', authenticity: 'terverifikasi',
+    supportingFacts: ['Penjual tidak hadir sendiri; yang hadir disebut kerabat.'], contradictingFacts: [], exculpatory: false,
+    chainOfCustody: ['Salinan daftar hadir diserahkan kantor notaris kepada penyidik'],
+  }),
 ]
 
 export const WITNESSES: Witness[] = [
@@ -214,31 +257,38 @@ export const REQUESTS: InvestigationRequest[] = [
   },
   {
     id: 'rq-kk-2', caseId: 'kebun-kopi', kind: 'dokumen', title: 'Pemeriksaan keaslian faktur pemasok', via: 'Permintaan kepada penyidik',
-    detail: 'Mencocokkan faktur UD Tani Subur dengan pembukuan pemasok dan bukti transfer.', energy: 10, budget: 750_000, days: 3, status: 'tersedia',
+    detail: 'Mencocokkan faktur UD Tani Subur dengan pembukuan pemasok dan bukti transfer.', energy: 10, budget: 750_000, days: 3, status: 'tersedia', reveals: 'kk-06',
+    result: 'Pembukuan pemasok hanya mencatat satu penjualan kepada CV, dengan nilai yang berbeda dari faktur.',
   },
   {
     id: 'rq-kk-3', caseId: 'kebun-kopi', kind: 'ahli', title: 'Keterangan ahli perkebunan', via: 'Ahli dari perguruan tinggi',
-    detail: 'Menilai apakah serangan hama dapat menggagalkan panen pertama pada lahan seluas itu.', energy: 10, budget: 2_000_000, days: 5, status: 'tersedia',
+    detail: 'Menilai apakah serangan hama dapat menggagalkan panen pertama pada lahan seluas itu.', energy: 10, budget: 2_000_000, days: 5, status: 'tersedia', reveals: 'kk-07',
+    result: 'Ahli memberikan keterangan tertulis tentang umur tanaman dan jadwal panen.',
   },
   {
     id: 'rq-kn-1', caseId: 'koperasi-nelayan', kind: 'forensik', title: 'Pemeriksaan tulisan tangan notulen', via: 'Laboratorium Forensik Adikara',
-    detail: 'Memeriksa apakah notulen rapat Juli ditulis pada waktu yang sama dengan notulen lain.', energy: 10, budget: 1_200_000, days: 6, status: 'diproses',
+    detail: 'Memeriksa apakah notulen rapat Juli ditulis pada waktu yang sama dengan notulen lain.', energy: 10, budget: 1_200_000, days: 6, status: 'diproses', reveals: 'kn-05',
+    result: 'Laboratorium menemukan perbedaan bahan, tetapi tidak dapat memastikan waktu pembuatan notulen.',
   },
   {
     id: 'rq-kn-2', caseId: 'koperasi-nelayan', kind: 'transaksi', title: 'Penelusuran penjual mesin perahu', via: 'Permintaan kepada penyidik',
-    detail: 'Mencari penjual mesin yang disebut tersangka dan memeriksa ada tidaknya transaksi uang muka.', energy: 15, budget: 500_000, days: 3, status: 'tersedia',
+    detail: 'Mencari penjual mesin yang disebut tersangka dan memeriksa ada tidaknya transaksi uang muka.', energy: 15, budget: 500_000, days: 3, status: 'tersedia', reveals: 'kn-04',
+    result: 'Penjual mesin ditemukan dan memberikan keterangan kepada penyidik.',
   },
   {
     id: 'rq-ac-1', caseId: 'akta-cempaka', kind: 'forensik', title: 'Pemeriksaan tanda tangan pada kuitansi', via: 'Laboratorium Forensik Adikara',
-    detail: 'Membandingkan tanda tangan pada kuitansi 2023 dengan contoh tanda tangan almarhum.', energy: 10, budget: 1_200_000, days: 6, status: 'tersedia',
+    detail: 'Membandingkan tanda tangan pada kuitansi 2023 dengan contoh tanda tangan almarhum.', energy: 10, budget: 1_200_000, days: 6, status: 'tersedia', reveals: 'ac-05',
+    result: 'Pembanding tidak cukup untuk kesimpulan.',
   },
   {
     id: 'rq-ac-2', caseId: 'akta-cempaka', kind: 'dokumen', title: 'Permintaan daftar hadir penandatanganan akta', via: 'Permintaan kepada penyidik',
-    detail: 'Meminta catatan kantor notaris tentang siapa saja yang hadir saat akta ditandatangani.', energy: 5, budget: 0, days: 2, status: 'tersedia',
+    detail: 'Meminta catatan kantor notaris tentang siapa saja yang hadir saat akta ditandatangani.', energy: 5, budget: 0, days: 2, status: 'tersedia', reveals: 'ac-06',
+    result: 'Kantor notaris menyerahkan salinan daftar hadir.',
   },
 ]
 
-export const caseEvidence = (caseId: string) => EVIDENCE.filter((e) => e.caseId === caseId)
+/** The received file only; evidence found later comes from the case engine (state/casework.ts). */
+export const caseEvidence = (caseId: string) => EVIDENCE.filter((e) => e.caseId === caseId && !e.hidden)
 export const caseWitnesses = (caseId: string) => WITNESSES.filter((w) => w.caseId === caseId)
 export const caseRequests = (caseId: string) => REQUESTS.filter((r) => r.caseId === caseId)
 
