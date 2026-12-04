@@ -39,7 +39,7 @@ export function Placeholder({ screen }: { screen: keyof typeof PLACEHOLDERS }) {
   const p = PLACEHOLDERS[screen]
   return (
     <>
-      <PageHeader title={p.title} breadcrumb={[{ label: 'Kejaksaan Negeri Adikara', to: '/office' }, { label: p.title }]} actions={<PrototypeTag />} />
+      <PageHeader title={p.title} breadcrumb={screen === 'office' ? [] : [{ label: 'Ruang Kerja', to: '/office' }, { label: p.title }]} actions={<PrototypeTag />} />
       <div className="space-y-6">
         <EmptyState icon="document" title="Layar ini sedang disiapkan" message={`Tampilan ${p.title} dibangun pada Fase ${p.phase} Batch 2. Navigasi ke layar ini sudah berfungsi.`} />
         <RouteDirectory />

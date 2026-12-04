@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MOCK_NOTIFICATIONS } from '../../data/mock/notifications'
 import { formatRupiah } from '../../data/mock/player'
 import type { Resources } from '../../types/game'
@@ -61,7 +61,8 @@ function ResourcePopover({ items }: { items: ReturnType<typeof resourceList> }) 
   )
 }
 
-export function TopBar({ playerName, rank, chapter, resources, onOpenMenu, onSave }: { playerName: string; rank: string; chapter: number; resources: Resources; onOpenMenu: () => void; onSave: () => void }) {
+/** `title` is profession + name ("Jaksa Raka Pradipta"); `portrait` is the character's avatar portrait. */
+export function TopBar({ title, portrait, rank, chapter, resources, onOpenMenu, onSave }: { title: string; portrait?: ReactNode; rank: string; chapter: number; resources: Resources; onOpenMenu: () => void; onSave: () => void }) {
   const items = resourceList(resources)
   const unread = MOCK_NOTIFICATIONS.filter((n) => !n.read).length
 
@@ -71,8 +72,9 @@ export function TopBar({ playerName, rank, chapter, resources, onOpenMenu, onSav
         <Icon name="menu" />
       </button>
 
+      {portrait && <span className="hidden h-10 w-10 shrink-0 overflow-hidden rounded-full border border-bone-muted/40 bg-olive sm:block">{portrait}</span>}
       <div className="min-w-0 leading-tight">
-        <p className="truncate font-serif text-bone">Jaksa {playerName}</p>
+        <p className="truncate font-serif text-bone">{title}</p>
         <p className="truncate text-xs text-bone-muted">{rank}, Bab {chapter}</p>
       </div>
 

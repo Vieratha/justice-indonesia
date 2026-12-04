@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { listProfiles, readSlot, SLOTS, validSaves, writeSave, deleteProfile, deleteSave, type CharacterProfile, type ProfileEntry, type SaveGame, type SlotId, type SlotState } from '../../state/save'
+import { professionLabel } from '../../state/character'
+import { listProfiles, profileName, readSlot, SLOTS, validSaves, writeSave, deleteProfile, deleteSave, type CharacterProfile, type ProfileEntry, type SaveGame, type SlotId, type SlotState } from '../../state/save'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { EmptyState } from '../components/EmptyState'
@@ -51,7 +52,7 @@ function Row({ title, detail, tone, children }: { title: string; detail: string;
 }
 
 /** Lanjutkan (addendum 01 §3): choose a profile, then a slot. Only loads; never writes progress. */
-export function ContinueScreen({ initialProfileId, onLoad, onBack }: { initialProfileId: string | null; onLoad: (p: CharacterProfile, s: SaveGame) => void; onBack: () => void }) {
+export function ContinueScreen({ initialProfileId, onLoad, onEditDraft, onBack }: { initialProfileId: string | null; onLoad: (p: CharacterProfile, s: SaveGame) => void; onEditDraft: (p: CharacterProfile) => void; onBack: () => void }) {
   const [entries, setEntries] = useState(listProfiles)
   const [selected, setSelected] = useState(initialProfileId)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
@@ -60,14 +61,15 @@ export function ContinueScreen({ initialProfileId, onLoad, onBack }: { initialPr
 
   const pick = (e: ProfileEntry) => {
     const saves = validSaves(e)
-    if (e.profile && saves.length === 1) onLoad(e.profile, saves[0])
+    if (e.profile?.status === 'draft') onEditDraft(e.profile)
+    else if (e.profile && saves.length === 1) onLoad(e.profile, saves[0])
     else setSelected(e.id)
   }
   const askDeleteProfile = (e: ProfileEntry) => {
     const n = e.slots.filter((s) => s.status !== 'empty').length
     setConfirm({
       title: 'Hapus profil',
-      message: `Profil "${e.profile?.name ?? e.id}" akan dihapus permanen bersama seluruh simpanannya (${n} slot terisi, autosave ikut terhapus). Tindakan ini tidak dapat dibatalkan.`,
+      message: `Profil "${e.profile ? profileName(e.profile) : e.id}" akan dihapus permanen bersama seluruh simpanannya (${n} slot terisi, autosave ikut terhapus). Tindakan ini tidak dapat dibatalkan.`,
       action: 'Hapus profil', danger: true,
       run: () => { deleteProfile(e.id); if (selected === e.id) setSelected(null); refresh() },
     })
@@ -88,9 +90,11 @@ export function ContinueScreen({ initialProfileId, onLoad, onBack }: { initialPr
         {entries.map((e) => {
           const n = validSaves(e).length
           return (
-            <Row key={e.id} title={e.profile?.name ?? 'Profil tidak dapat dibaca'} tone={e.profile ? undefined : 'danger'}
-              detail={e.profile ? `${n} simpanan dapat dimuat${e.lastPlayed ? ` · terakhir ${fmt(e.lastPlayed)}` : ''}` : 'Data profil rusak; simpanannya tidak dapat dimuat.'}>
-              {e.profile && <Button variant="primary" size="sm" onClick={() => pick(e)}>Pilih</Button>}
+            <Row key={e.id} title={e.profile ? profileName(e.profile) : 'Profil tidak dapat dibaca'} tone={e.profile ? undefined : 'danger'}
+              detail={!e.profile ? 'Data profil rusak; simpanannya tidak dapat dimuat.'
+                : e.profile.status === 'draft' ? 'Draf karakter · pembuatan belum selesai'
+                : `${professionLabel(e.profile.character.profession)} · ${n} simpanan dapat dimuat${e.lastPlayed ? ` · terakhir ${fmt(e.lastPlayed)}` : ''}`}>
+              {e.profile && <Button variant="primary" size="sm" onClick={() => pick(e)}>{e.profile.status === 'draft' ? 'Lanjutkan pembuatan' : 'Pilih'}</Button>}
               <Button variant="ghost" size="sm" onClick={() => askDeleteProfile(e)}>Hapus</Button>
             </Row>
           )
@@ -99,14 +103,16 @@ export function ContinueScreen({ initialProfileId, onLoad, onBack }: { initialPr
     )
   } else {
     const filled = entry.slots.filter((s) => s.status !== 'empty')
+    const draft = entry.profile?.status === 'draft' ? entry.profile : null
     body = (
       <>
-        {validSaves(entry).length === 0 && <EmptyState title="Belum ada simpanan yang dapat dimuat" message="Profil ini tidak memiliki simpanan yang valid. Lanjutkan tidak membuat progres baru." />}
+        {draft && <EmptyState title="Draf karakter" message="Pembuatan karakter ini belum selesai, sehingga belum ada simpanan." action={<Button variant="primary" size="sm" onClick={() => onEditDraft(draft)}>Lanjutkan pembuatan</Button>} />}
+        {!draft && validSaves(entry).length === 0 && <EmptyState title="Belum ada simpanan yang dapat dimuat" message="Profil ini tidak memiliki simpanan yang valid. Lanjutkan tidak membuat progres baru." />}
         {filled.length > 0 && (
           <ul className="divide-y divide-line">
             {filled.map((s) => (
               <Row key={s.slot} title={slotLabel(s.slot)} detail={slotDetail(s)} tone={s.status === 'broken' ? 'danger' : undefined}>
-                {s.status === 'ok' && entry.profile && <Button variant="primary" size="sm" onClick={() => onLoad(entry.profile!, s.save)}>Muat</Button>}
+                {s.status === 'ok' && entry.profile?.status === 'confirmed' && <Button variant="primary" size="sm" onClick={() => onLoad(entry.profile!, s.save)}>Muat</Button>}
                 <Button variant="ghost" size="sm" onClick={() => askDeleteSlot(entry.id, s)}>Hapus</Button>
               </Row>
             ))}
@@ -120,7 +126,7 @@ export function ContinueScreen({ initialProfileId, onLoad, onBack }: { initialPr
     <main className="chrome min-h-screen bg-charcoal px-6 py-12 text-bone sm:px-12">
       <div className="mx-auto w-full max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-brass-light">Lanjutkan</p>
-        <h1 className="mt-3 font-serif text-3xl text-bone">{entry ? (entry.profile?.name ?? 'Profil tidak dapat dibaca') : 'Pilih profil'}</h1>
+        <h1 className="mt-3 font-serif text-3xl text-bone">{entry ? (entry.profile ? profileName(entry.profile) : 'Profil tidak dapat dibaca') : 'Pilih profil'}</h1>
         <p className="mt-2 text-sm text-bone-muted">{entry ? 'Pilih simpanan yang akan dimuat.' : 'Setiap profil adalah satu karakter beserta simpanannya.'}</p>
         <div className="paper-texture mt-6 rounded-sm bg-paper px-5 py-2 text-ink shadow-lift">{body}</div>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -164,7 +170,7 @@ export function SaveScreen({ profile, chapter }: { profile: CharacterProfile; ch
 
   return (
     <>
-      <PageHeader title="Simpan & Muat" subtitle={`Profil ${profile.name}`} breadcrumb={[{ label: 'Ruang Kerja', to: '/office' }, { label: 'Simpan & Muat' }]} />
+      <PageHeader title="Simpan & Muat" subtitle={`Profil ${profileName(profile)}`} breadcrumb={[{ label: 'Ruang Kerja', to: '/office' }, { label: 'Simpan & Muat' }]} />
       <div role="note" className="mb-6 flex gap-3 rounded border border-line bg-paper px-4 py-3 text-sm text-ink">
         <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-brass-dark" />
         <p>Layar ini menyimpan progres saat ini ke salah satu dari lima slot manual. Untuk <strong>memuat</strong> simpanan, kembali ke Menu Utama lalu pilih <strong>Lanjutkan</strong>. Autosave diisi otomatis saat Permainan Baru dimulai dan setiap kali kembali ke Menu Utama.</p>

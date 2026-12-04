@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { listProfiles, validSaves } from '../../state/save'
+import { professionLabel } from '../../state/character'
+import { listProfiles, profileName, validSaves } from '../../state/save'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
 import { PrototypeTag } from '../components/PrototypeTag'
@@ -48,7 +49,7 @@ function CaseDesk() {
   )
 }
 
-// Tahap 1 (D3): Permainan Baru always creates a new profile (no overwrite); Lanjutkan only loads.
+// Tahap 1 (D3): Permainan Baru always creates a new profile (no overwrite) and opens the Character Creator; Lanjutkan only loads.
 export function MainMenu({ onNewGame, onContinue }: { onNewGame: (name: string) => void; onContinue: () => void }) {
   const [name, setName] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -99,7 +100,7 @@ export function MainMenu({ onNewGame, onContinue }: { onNewGame: (name: string) 
                 <span className="block font-serif text-lg text-bone">Lanjutkan</span>
                 <span className="block text-sm text-bone-muted">
                   {latest
-                    ? `${latest.profile.profession === 'advokat' ? 'Advokat' : 'Jaksa'} ${latest.profile.name} · Chapter ${latest.save.chapter} · ${new Date(latest.save.savedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                    ? `${professionLabel(latest.profile.character.profession)} ${profileName(latest.profile)} · Chapter ${latest.save.chapter} · ${new Date(latest.save.savedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
                     : 'Belum ada simpanan yang dapat dimuat'}
                 </span>
               </span>

@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { MOCK_PLAYER } from './data/mock/player'
-import { createProfile, listProfiles, migrateLegacyData, updateProfile, validSaves, writeSave, type CharacterProfile, type SaveGame } from './state/save'
+import { OUTFITS, professionLabel } from './state/character'
+import { createProfile, listProfiles, migrateLegacyData, profileName, updateProfile, validSaves, writeSave, type CharacterProfile, type SaveGame } from './state/save'
+import { Avatar } from './ui/avatar/Avatar'
 import { ToastProvider } from './ui/components/Toast'
 import { useToast } from './ui/components/toastContext'
 import { AppShell } from './ui/layout/AppShell'
 import { navigate, useRoute, type Route } from './ui/router'
 import { CaseWorkspace } from './ui/screens/CaseWorkspace'
+import { CharacterCreator, type CreatorResult } from './ui/screens/CharacterCreator'
 import { ComponentCatalog } from './ui/screens/ComponentCatalog'
 import { MainMenu } from './ui/screens/MainMenu'
 import { NotFound, Placeholder } from './ui/screens/Placeholder'
@@ -38,6 +41,8 @@ function Game() {
   const [session, setSession] = useState<Session | null>(null)
   /** Pre-game Lanjutkan picker; local state, not a route. */
   const [picker, setPicker] = useState<{ profileId: string | null } | null>(null)
+  /** Draft character open in the Character Creator (Tahap 2); local state, not a route. */
+  const [creating, setCreating] = useState<CharacterProfile | null>(null)
   const prevRoute = useRef(route.name)
 
   useEffect(() => {
@@ -63,7 +68,7 @@ function Game() {
   }, [route.name, session, toast])
 
   // The base theme belongs to the profile (GDD §14). Only `.ingame` reads it.
-  useEffect(() => applyTheme(session?.profile.preferences.theme ?? DEFAULT_THEME), [session])
+  useEffect(() => applyTheme((session?.profile ?? creating)?.preferences.theme ?? DEFAULT_THEME), [session, creating])
 
   const play = (profile: CharacterProfile, save: SaveGame) => {
     setPicker(null)
@@ -71,12 +76,32 @@ function Game() {
     navigate('/office')
   }
 
+  // Permainan Baru: a draft character from the Main Menu name, then the Character Creator (addendum 01 §2).
   const startNew = (name: string) => {
-    let profile: CharacterProfile
     try {
-      profile = createProfile(name)
+      setCreating(createProfile(name))
     } catch (e) {
       toast({ title: 'Profil tidak dapat dibuat', message: errorText(e), tone: 'danger' })
+    }
+  }
+
+  const persistDraft = (draft: CharacterProfile, r: CreatorResult) => {
+    try {
+      setCreating(updateProfile(draft, r))
+      return true
+    } catch (e) {
+      toast({ title: 'Draf karakter tidak tersimpan', message: errorText(e), tone: 'danger' })
+      return false
+    }
+  }
+
+  // Explicit confirmation starts the game; the initial progress goes to the autosave (Tahap 1).
+  const confirmCharacter = (draft: CharacterProfile, r: CreatorResult) => {
+    let profile: CharacterProfile
+    try {
+      profile = updateProfile(draft, { ...r, status: 'confirmed' })
+    } catch (e) {
+      toast({ title: 'Karakter tidak tersimpan', message: errorText(e), tone: 'danger' })
       return
     }
     try {
@@ -84,34 +109,45 @@ function Game() {
     } catch (e) {
       toast({ title: 'Autosave awal gagal', message: errorText(e), tone: 'warning' })
     }
+    setCreating(null)
     setSession({ profile, chapter: 1 })
     navigate('/office')
   }
 
   // Addendum 01 §3: one profile with exactly one valid save continues directly; otherwise choose.
+  // A single unfinished draft resumes the Character Creator (addendum 01 §2).
   const continueGame = () => {
     const entries = listProfiles()
     const only = entries.length === 1 ? entries[0] : null
     const saves = only ? validSaves(only) : []
-    if (only?.profile && saves.length === 1) play(only.profile, saves[0])
+    if (only?.profile?.status === 'draft') setCreating(only.profile)
+    else if (only?.profile && saves.length === 1) play(only.profile, saves[0])
     else setPicker({ profileId: only?.id ?? null })
   }
 
   if (!session || route.name === 'menu') {
-    if (picker) return <ContinueScreen initialProfileId={picker.profileId} onLoad={play} onBack={() => setPicker(null)} />
+    if (creating) return <CharacterCreator key={creating.id} profile={creating} onPersist={(r) => persistDraft(creating, r)} onExit={() => setCreating(null)} onConfirm={(r) => confirmCharacter(creating, r)} />
+    if (picker) return <ContinueScreen initialProfileId={picker.profileId} onLoad={play} onEditDraft={(p) => { setPicker(null); setCreating(p) }} onBack={() => setPicker(null)} />
     return <MainMenu onNewGame={startNew} onContinue={continueGame} />
   }
 
+  const character = session.profile.character
   const changeTheme = (theme: ThemeId) => {
     try {
-      setSession({ ...session, profile: updateProfile(session.profile, { preferences: { theme } }) })
+      setSession({ ...session, profile: updateProfile(session.profile, { preferences: { theme, themeChosen: true } }) })
     } catch (e) {
       toast({ title: 'Tema tidak tersimpan', message: errorText(e), tone: 'danger' })
     }
   }
 
   return (
-    <AppShell route={route} playerName={session.profile.name} rank={MOCK_PLAYER.rank} chapter={session.chapter} resources={MOCK_PLAYER.resources} onSave={() => navigate('/saves')}>
+    <AppShell
+      route={route}
+      title={`${professionLabel(character.profession)} ${profileName(session.profile)}`}
+      portrait={<Avatar appearance={character.appearance} outfit={OUTFITS.find((o) => o.id === character.clothing.kantor)!} view="portrait" label={`Potret ${profileName(session.profile)}`} className="h-full w-full" />}
+      office={character.profession === 'advokat' ? 'Kantor Advokat · Kota Adikara' : MOCK_PLAYER.office}
+      rank={character.profession === 'advokat' ? 'Advokat Junior' : MOCK_PLAYER.rank}
+      chapter={session.chapter} resources={MOCK_PLAYER.resources} onSave={() => navigate('/saves')}>
       <Screen route={route} session={session} onThemeChange={changeTheme} />
     </AppShell>
   )

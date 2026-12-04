@@ -6,7 +6,7 @@ import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 
 // ≥1280 full sidebar · 768–1279 icon rail · <768 drawer (native <dialog>: Esc closes, focus stays inside).
-export function AppShell({ route, playerName, rank, chapter, resources, onSave, children }: { route: Route; playerName: string; rank: string; chapter: number; resources: Resources; onSave: () => void; children: ReactNode }) {
+export function AppShell({ route, title, portrait, office, rank, chapter, resources, onSave, children }: { route: Route; title: string; portrait?: ReactNode; office: string; rank: string; chapter: number; resources: Resources; onSave: () => void; children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
   const main = useRef<HTMLElement>(null)
@@ -29,8 +29,8 @@ export function AppShell({ route, playerName, rank, chapter, resources, onSave, 
       </a>
 
       <aside className="sticky top-0 hidden h-screen border-r border-line bg-sidebar md:block">
-        <div className="h-full xl:hidden"><Sidebar route={route} rail /></div>
-        <div className="hidden h-full xl:block"><Sidebar route={route} /></div>
+        <div className="h-full xl:hidden"><Sidebar route={route} office={office} rail /></div>
+        <div className="hidden h-full xl:block"><Sidebar route={route} office={office} /></div>
       </aside>
 
       <dialog
@@ -43,11 +43,11 @@ export function AppShell({ route, playerName, rank, chapter, resources, onSave, 
         <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Tutup menu navigasi" className="absolute top-3 right-3 rounded p-1 text-sidebar-text-soft hover:text-ink">
           <Icon name="close" />
         </button>
-        <Sidebar route={route} onNavigate={() => setDrawerOpen(false)} />
+        <Sidebar route={route} office={office} onNavigate={() => setDrawerOpen(false)} />
       </dialog>
 
       <div className="min-w-0">
-        <TopBar playerName={playerName} rank={rank} chapter={chapter} resources={resources} onOpenMenu={() => setDrawerOpen(true)} onSave={onSave} />
+        <TopBar title={title} portrait={portrait} rank={rank} chapter={chapter} resources={resources} onOpenMenu={() => setDrawerOpen(true)} onSave={onSave} />
         <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 outline-none sm:px-8 sm:py-8">
           {children}
         </main>

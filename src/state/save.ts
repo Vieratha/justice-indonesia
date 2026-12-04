@@ -1,4 +1,5 @@
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/theme.ts'
+import { defaultCharacter, displayName, normalizeCharacter, splitName, type CharacterData } from './character.ts'
 
 // Local persistence (Tahap 1). One LocalStorage key per record (D7):
 //   justice-indonesia:profile:<id>        CharacterProfile — identity and preferences
@@ -18,26 +19,30 @@ export const LEGACY_THEME_KEY = `${NS}theme`
 /** Fixed id so an interrupted migration rewrites the same records when it runs again. */
 export const LEGACY_PROFILE_ID = 'legacy-v1'
 
-export const PROFILE_VERSION = 1
+/** Version 1 (Tahap 1: name + profession) is still read and upgraded in memory; it is never rewritten unasked. */
+export const PROFILE_VERSION = 2 as const
 export const SAVE_VERSION = 2 // version 1 is the Batch 1 save under LEGACY_SAVE_KEY
 export const MANUAL_SLOTS = [1, 2, 3, 4, 5] as const
 export type ManualSlot = (typeof MANUAL_SLOTS)[number]
 export type SlotId = 'auto' | ManualSlot
 export const SLOTS: readonly SlotId[] = ['auto', ...MANUAL_SLOTS]
 
-export type Profession = 'jaksa' | 'advokat'
+export type { Profession } from './character.ts'
 
-/** Identity and preferences. Tahap 2 adds gender, expression and appearance here. */
+/** A character (D1: profile = one character). Drafts come from an unfinished Character Creator (addendum 01 §2). */
 export type CharacterProfile = {
   version: typeof PROFILE_VERSION
   id: string
-  /** The only source of the character's name. */
-  name: string
-  profession: Profession
-  preferences: { theme: ThemeId }
+  status: 'draft' | 'confirmed'
+  /** Creator output; identity.firstName/middleName/lastName are the only source of the name. */
+  character: CharacterData
+  /** Base theme. `themeChosen` = picked by the player, so gender no longer sets it (GDD §14). */
+  preferences: { theme: ThemeId; themeChosen: boolean }
   createdAt: string
   updatedAt: string
 }
+
+export const profileName = (p: CharacterProfile) => displayName(p.character.identity)
 
 /** Progress only. Resources, cases and stats are added when those systems exist. */
 export type SaveGame = {
@@ -70,10 +75,18 @@ function parseJson(raw: string | null): unknown {
 }
 
 function parseProfile(v: unknown, id: string): CharacterProfile | null {
-  if (!isObj(v) || v.version !== PROFILE_VERSION || v.id !== id || !isName(v.name)) return null
-  if (v.profession !== 'jaksa' && v.profession !== 'advokat') return null
-  if (!isObj(v.preferences) || !isThemeId(v.preferences.theme) || !isDate(v.createdAt) || !isDate(v.updatedAt)) return null
-  return v as CharacterProfile
+  if (!isObj(v) || v.id !== id || !isObj(v.preferences) || !isThemeId(v.preferences.theme) || !isDate(v.createdAt) || !isDate(v.updatedAt)) return null
+  const base = { version: PROFILE_VERSION, id, createdAt: v.createdAt, updatedAt: v.updatedAt }
+  if (v.version === 1) {
+    // Tahap 1 profile: a confirmed, playing character with only name, profession and theme.
+    if (!isName(v.name) || (v.profession !== 'jaksa' && v.profession !== 'advokat')) return null
+    const character = normalizeCharacter({ profession: v.profession, identity: splitName(v.name) }, v.name)
+    return { ...base, status: 'confirmed', character, preferences: { theme: v.preferences.theme, themeChosen: true } }
+  }
+  if (v.version !== PROFILE_VERSION || (v.status !== 'draft' && v.status !== 'confirmed') || !isObj(v.character)) return null
+  const character = normalizeCharacter(v.character, '')
+  if (!isName(character.identity.firstName)) return null
+  return { ...base, status: v.status, character, preferences: { theme: v.preferences.theme, themeChosen: v.preferences.themeChosen === true } }
 }
 
 function parseSave(v: unknown, profileId: string, slot: SlotId): SaveGame | null {
@@ -169,7 +182,7 @@ export function migrateLegacyData(): 'done' | 'skipped' | 'failed' {
         legacySave = 'unreadable'
       } else {
         const id = LEGACY_PROFILE_ID
-        const profile: CharacterProfile = { version: PROFILE_VERSION, id, name: old.playerName, profession: 'jaksa', preferences: { theme: theme ?? DEFAULT_THEME }, createdAt: old.savedAt, updatedAt: old.savedAt }
+        const profile: CharacterProfile = { version: PROFILE_VERSION, id, status: 'confirmed', character: defaultCharacter(old.playerName), preferences: { theme: theme ?? DEFAULT_THEME, themeChosen: true }, createdAt: old.savedAt, updatedAt: old.savedAt }
         const save: SaveGame = { version: SAVE_VERSION, profileId: id, slot: 1, chapter: old.chapter, savedAt: old.savedAt }
         writeVerified(profileKey(id), profile)
         writeVerified(saveKey(id, 1), save)
@@ -190,13 +203,16 @@ export function migrateLegacyData(): 'done' | 'skipped' | 'failed' {
   }
 }
 
-/** Creates a profile from the Main Menu name. Takes over a pending Tahap 0 theme for the first profile (D5). */
+/**
+ * Creates a draft character from the Main Menu "Nama Karakter" (Permainan Baru). The Character Creator fills it in.
+ * Takes over a pending Tahap 0 theme for the first profile (D5); that was the player's own choice, so it counts as chosen.
+ */
 export function createProfile(name: string): CharacterProfile {
   if (!isName(name)) throw new SaveError('Nama karakter kosong.')
   const marker = readMarker()
   const pending = marker?.theme === 'pending' ? legacyTheme() : null
   const now = new Date().toISOString()
-  const profile: CharacterProfile = { version: PROFILE_VERSION, id: crypto.randomUUID(), name: name.trim(), profession: 'jaksa', preferences: { theme: pending ?? DEFAULT_THEME }, createdAt: now, updatedAt: now }
+  const profile: CharacterProfile = { version: PROFILE_VERSION, id: crypto.randomUUID(), status: 'draft', character: defaultCharacter(name), preferences: { theme: pending ?? DEFAULT_THEME, themeChosen: pending !== null }, createdAt: now, updatedAt: now }
   writeVerified(profileKey(profile.id), profile)
   if (marker && pending) {
     try {
@@ -209,8 +225,9 @@ export function createProfile(name: string): CharacterProfile {
   return profile
 }
 
-export function updateProfile(profile: CharacterProfile, patch: Partial<Pick<CharacterProfile, 'preferences'>>): CharacterProfile {
-  const next = { ...profile, ...patch, updatedAt: new Date().toISOString() }
+export function updateProfile(profile: CharacterProfile, patch: Partial<Pick<CharacterProfile, 'preferences' | 'character' | 'status'>>): CharacterProfile {
+  if (patch.character && !isName(patch.character.identity.firstName)) throw new SaveError('Nama depan karakter kosong.')
+  const next: CharacterProfile = { ...profile, ...patch, version: PROFILE_VERSION, updatedAt: new Date().toISOString() }
   writeVerified(profileKey(next.id), next)
   return next
 }

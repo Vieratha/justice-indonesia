@@ -25,13 +25,14 @@ function Item({ to, label, icon, active, rail, onNavigate, sub }: { to: string; 
   )
 }
 
-export function Sidebar({ route, rail = false, onNavigate }: { route: Route; rail?: boolean; onNavigate?: () => void }) {
+/** `office` is the character's workplace (Kejaksaan for Jaksa, the firm for Advokat; addendum 01 §1). */
+export function Sidebar({ route, office, rail = false, onNavigate }: { route: Route; office: string; rail?: boolean; onNavigate?: () => void }) {
   const heading = (t: string) => rail ? <hr className="my-2 border-ink/15" /> : <p className="mt-5 mb-1 px-3 font-serif text-[13px] italic text-sidebar-text-soft">{t}</p>
 
   return (
     <nav aria-label="Navigasi utama" className="flex h-full flex-col gap-0.5 overflow-y-auto p-3">
       <Link to="/office" onClick={onNavigate} className={`mb-2 block border-b border-ink/15 px-3 pt-2 pb-4 font-serif text-ink ${rail ? 'text-center text-sm' : 'text-lg'}`}>
-        {rail ? <span aria-label="JUSTICE: INDONESIA">J:I</span> : <><span className="block whitespace-nowrap font-sans text-xs text-sidebar-text-soft">Kejaksaan Negeri Adikara</span>JUSTICE: INDONESIA</>}
+        {rail ? <span aria-label="JUSTICE: INDONESIA">J:I</span> : <><span className="block whitespace-nowrap font-sans text-xs text-sidebar-text-soft">{office}</span>JUSTICE: INDONESIA</>}
       </Link>
 
       {NAV_SECTIONS.slice(0, 1).map((s) => (
