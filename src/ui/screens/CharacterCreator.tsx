@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import {
-  AGE_MAX, AGE_MIN, ageOn, allErrors, APPEARANCE_OPTIONS, CREATOR_STEPS, displayName, EXTRAS, GENDER_EXPRESSIONS, GENDERS, MAX_TRAITS, OUTFIT_CATEGORIES, OUTFITS,
-  professionLabel, PROFESSIONS, PROVINCES, RELATIONSHIP_PREFERENCES, stepErrors, themeForGender, TRAITS,
-  type Appearance, type CharacterData, type CreatorStep, type Education, type Identity, type OutfitCategory, type Region,
+  AGE_MAX, AGE_MIN, ageOn, allErrors, APPEARANCE_OPTIONS, CREATOR_STEPS, defaultClothing, DEGREES_BY_LEVEL, displayName, EDUCATION_LEVELS, EDUCATION_OPTIONS, EXTRAS,
+  GENDERS, HAIR_STYLES, MAX_TRAITS, MIN_TRAITS, OUTFIT_CATEGORIES, OUTFITS, outfitsFor, professionLabel, PROFESSIONS, stepErrors, themeForGender, TRAITS,
+  type Appearance, type CharacterData, type CreatorStep, type Education, type Gender, type Identity, type OutfitCategory, type Region,
 } from '../../state/character'
+import { citiesFor, GAME_CITY, PROVINCES } from '../../state/locations'
 import type { CharacterProfile } from '../../state/save'
 import { Avatar } from '../avatar/Avatar'
 import { EXPRESSIONS, type Expression } from '../avatar/layers'
@@ -14,8 +15,8 @@ import { applyTheme, THEMES, type ThemeId } from '../theme'
 
 // Character Creator (Tahap 2, addendum 01 §2–§14). Onboarding after Permainan Baru; the Main Menu is untouched.
 // The draft is written to the profile on every step change, so it can be resumed from Lanjutkan.
-// Not here on purpose: legal specialisation (⚖️ needs research first), local account layer (D1),
-// Cross-Expression mechanics (Tahap 7).
+// Not here on purpose: legal specialisation (⚖️ needs research first), local account layer (D1), gender expression
+// and relationship questions (start neutral / narrative default; both develop in Tahap 7), Cross-Expression mechanics (Tahap 7).
 
 type Prefs = CharacterProfile['preferences']
 export type CreatorResult = { character: CharacterData; preferences: Prefs }
@@ -36,8 +37,42 @@ function Text({ label, value, onChange, hint, placeholder, type = 'text' }: { la
   return <Field label={label} hint={hint}><input type={type} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} /></Field>
 }
 
-/** Radio cards. `swatch` shows a colour chip instead of a text-only card. */
+/** Typeable, searchable text field (native datalist). Free text stays allowed; callers validate where a list value is required. */
+function Combo({ label, value, onChange, options, hint, placeholder }: { label: string; value: string; onChange: (v: string) => void; options: readonly string[]; hint?: string; placeholder?: string }) {
+  const id = useId()
+  return (
+    <Field label={label} hint={hint}>
+      <input list={id} autoComplete="off" className={inputCls} value={value} placeholder={placeholder ?? 'Ketik untuk mencari'} onChange={(e) => onChange(e.target.value)} />
+      <datalist id={id}>{options.map((o) => <option key={o} value={o} />)}</datalist>
+    </Field>
+  )
+}
+
+const OTHER = '__lainnya'
+/** Structured choice with "Lainnya…", which opens a free-text input. Empty value = not filled (optional). */
+function SelectOther({ label, value, options, onChange }: { label: string; value: string; options: readonly string[]; onChange: (v: string) => void }) {
+  const id = useId()
+  const [other, setOther] = useState(value !== '' && !options.includes(value))
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-ink">{label}</label>
+      <select id={id} className={inputCls} value={other ? OTHER : value} onChange={(e) => {
+        const v = e.target.value
+        setOther(v === OTHER)
+        onChange(v === OTHER ? '' : v)
+      }}>
+        <option value="">Pilih (opsional)</option>
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        <option value={OTHER}>Lainnya…</option>
+      </select>
+      {other && <input className={`${inputCls} mt-2`} aria-label={`${label}, isian lainnya`} placeholder="Tulis sendiri" value={value} onChange={(e) => onChange(e.target.value)} />}
+    </div>
+  )
+}
+
+/** Radio cards; exactly one per group is marked. `color` shows a colour chip. */
 function Choice<T extends string>({ legend, options, value, onChange, cols = 3 }: { legend: string; options: readonly { id: T; label: string; blurb?: string; color?: string; disabled?: string }[]; value: T | null; onChange: (v: T) => void; cols?: number }) {
+  const name = useId()
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-medium text-ink">{legend}</legend>
@@ -45,13 +80,14 @@ function Choice<T extends string>({ legend, options, value, onChange, cols = 3 }
         {options.map((o) => {
           const on = value === o.id
           return (
-            <label key={o.id} className={`flex items-center gap-2 rounded border px-3 py-2 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brass-dark ${o.disabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer'} ${on ? 'border-brass-dark bg-beige' : 'border-line bg-paper hover:bg-beige/60'}`}>
-              <input type="radio" className="sr-only" checked={on} disabled={!!o.disabled} onChange={() => onChange(o.id)} />
+            <label key={o.id} className={`flex items-center gap-2 rounded border px-3 py-2 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brass-dark ${o.disabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer'} ${on ? 'border-2 border-brass-dark bg-beige-dark' : 'border-line bg-paper hover:bg-beige/40'}`}>
+              <input type="radio" name={name} className="sr-only" checked={on} disabled={!!o.disabled} onChange={() => onChange(o.id)} />
               {o.color && <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full border border-ink/20" style={{ background: o.color }} />}
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className={`block ${on ? 'font-semibold' : ''} text-ink`}>{o.label}</span>
-                {(o.blurb || o.disabled) && <span className="block text-xs text-ink-soft">{o.disabled ?? o.blurb}</span>}
+                {(o.blurb || o.disabled) && <span className="block text-xs text-ink-soft">{o.disabled ? `Terkunci · ${o.disabled}` : o.blurb}</span>}
               </span>
+              {on && <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brass-dark text-xs text-paper">✓</span>}
             </label>
           )
         })}
@@ -105,8 +141,13 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
   const setLook = (p: Partial<Appearance>) => setC((x) => ({ ...x, appearance: { ...x.appearance, ...p } }))
   const setRegion = (p: Partial<Region>) => setC((x) => ({ ...x, region: { ...x.region, ...p } }))
   const setEdu = (p: Partial<Education>) => setC((x) => ({ ...x, education: { ...x.education, ...p } }))
-  const setGender = (g: Identity['gender']) => {
-    setIdentity({ gender: g })
+  const setGender = (g: Gender) => {
+    // Starting outfits come from the gender's catalog: keep valid picks, replace the rest with that catalog's defaults.
+    setC((x) => {
+      const fallback = defaultClothing(g)
+      const clothing = Object.fromEntries(OUTFIT_CATEGORIES.map((cat) => [cat.id, OUTFITS.find((o) => o.id === x.clothing[cat.id])?.catalog === g ? x.clothing[cat.id] : fallback[cat.id]])) as CharacterData['clothing']
+      return { ...x, identity: { ...x.identity, gender: g }, clothing }
+    })
     // GDD §14: the initial theme follows gender until the player picks a theme.
     if (g && !prefs.themeChosen) setPrefs((p) => ({ ...p, theme: themeForGender(g) }))
   }
@@ -133,8 +174,6 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
         <div className="space-y-6">
           <Choice legend="Identitas gender" cols={2} value={c.identity.gender} onChange={setGender} options={GENDERS} />
           <p className="text-sm text-ink-soft">Identitas gender menentukan rute naratif utama. Gender tidak menentukan kecerdasan, kompetensi, integritas, atau kemampuan profesional.</p>
-          <Choice legend="Ekspresi gender awal" cols={4} value={c.genderExpression} onChange={(v) => setC({ ...c, genderExpression: v })} options={GENDER_EXPRESSIONS} />
-          <p className="text-sm text-ink-soft">Ekspresi gender terpisah dari identitas gender dan dari penampilan. Nilai awal ini dapat berkembang melalui keputusan dalam permainan.</p>
           <ThemePicker value={prefs.theme} onChange={(t) => setPrefs({ theme: t, themeChosen: true })} />
           {!prefs.themeChosen && <p className="-mt-4 text-xs text-ink-soft">Tema awal mengikuti identitas gender sampai Anda memilih tema sendiri.</p>}
         </div>
@@ -148,14 +187,14 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
           <Text label="Nama belakang (opsional)" value={c.identity.lastName} onChange={(v) => setIdentity({ lastName: v })} />
           <Text label="Tanggal lahir" type="date" value={c.identity.birthDate} onChange={(v) => setIdentity({ birthDate: v })} hint={age !== null ? `Usia ${age} tahun` : `Usia ${AGE_MIN}–${AGE_MAX} tahun`} />
           <Text label="Kewarganegaraan" value={c.identity.nationality} onChange={(v) => setIdentity({ nationality: v })} />
-          <div />
-          <Text label="Kota asal" value={c.identity.hometown} onChange={(v) => setIdentity({ hometown: v })} placeholder="Contoh: Malang" />
-          <Text label="Domisili saat ini" value={c.identity.domicile} onChange={(v) => setIdentity({ domicile: v })} />
+          <Combo label="Domisili saat ini" value={c.identity.domicile} onChange={(v) => setIdentity({ domicile: v })} options={[GAME_CITY, ...citiesFor('')]} hint="Tempat tinggal sekarang; terpisah dari daerah asal" />
         </div>
       )
       break
     case 'penampilan': {
       const O = APPEARANCE_OPTIONS
+      // Both hair catalogs are open; the character's own is listed first.
+      const hairGroups = c.identity.gender === 'perempuan' ? [...GENDERS].reverse() : GENDERS
       body = (
         <div className="space-y-5">
           <p className="text-sm text-ink-soft">Penampilan tidak memberi keuntungan profesional apa pun. Semua pilihan terbuka untuk setiap karakter.</p>
@@ -169,7 +208,9 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
           <Choice legend="Alis" value={c.appearance.brows} onChange={(v) => setLook({ brows: v })} options={O.brows} />
           <Choice legend="Hidung" value={c.appearance.nose} onChange={(v) => setLook({ nose: v })} options={O.nose} />
           <Choice legend="Bibir" value={c.appearance.lips} onChange={(v) => setLook({ lips: v })} options={O.lips} />
-          <Choice legend="Gaya rambut" value={c.appearance.hair} onChange={(v) => setLook({ hair: v })} options={O.hair} />
+          {hairGroups.map((g) => (
+            <Choice key={g.id} legend={`Gaya rambut — katalog ${g.label.toLowerCase()}`} value={c.appearance.hair} onChange={(v) => setLook({ hair: v })} options={HAIR_STYLES.filter((h) => h.catalog === g.id)} />
+          ))}
           <Choice legend="Warna rambut" cols={4} value={c.appearance.hairColor} onChange={(v) => setLook({ hairColor: v })} options={O.hairColor} />
           <Choice legend="Rambut wajah" value={c.appearance.facialHair} onChange={(v) => setLook({ facialHair: v })} options={O.facialHair} />
           <fieldset>
@@ -183,12 +224,10 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
     case 'pakaian':
       body = (
         <div className="space-y-5">
-          <p className="text-sm text-ink-soft">Pilih satu desain untuk setiap kategori. Semua desain terbuka untuk setiap karakter; sebagian baru terbuka lewat progres permainan.</p>
+          <p className="text-sm text-ink-soft">Pilih satu desain untuk setiap kategori. Pilihan awal mengikuti katalog {label(GENDERS, c.identity.gender).toLowerCase()}; pilihan yang lebih luas dapat terbuka lewat perkembangan karakter. Pratinjau berubah setelah Anda mengeklik desain.</p>
           {OUTFIT_CATEGORIES.map((cat) => (
-            <div key={cat.id} onFocusCapture={() => setPreviewCat(cat.id)} onPointerEnter={() => setPreviewCat(cat.id)}>
-              <Choice legend={cat.label} value={c.clothing[cat.id]} onChange={(v) => { setC({ ...c, clothing: { ...c.clothing, [cat.id]: v } }); setPreviewCat(cat.id) }}
-                options={OUTFITS.filter((o) => o.category === cat.id).map((o) => ({ id: o.id, label: o.label, color: o.top.color, disabled: o.unlock }))} />
-            </div>
+            <Choice key={cat.id} legend={cat.label} value={c.clothing[cat.id]} onChange={(v) => { setC({ ...c, clothing: { ...c.clothing, [cat.id]: v } }); setPreviewCat(cat.id) }}
+              options={outfitsFor(c.identity.gender, cat.id).map((o) => ({ id: o.id, label: o.label, color: o.top.color, disabled: o.unlock }))} />
           ))}
         </div>
       )
@@ -196,28 +235,23 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
     case 'kepribadian':
       body = (
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-ink">Pilih {MAX_TRAITS > 1 ? `1–${MAX_TRAITS}` : 'satu'} sifat utama</legend>
+          <legend className="mb-2 text-sm font-medium text-ink">Pilih {MIN_TRAITS}–{MAX_TRAITS} sifat utama <span className="font-normal text-ink-soft">({c.personality.length} dipilih)</span></legend>
           <div className="flex flex-wrap gap-2">
             {TRAITS.map((t) => {
               const on = c.personality.includes(t)
               return <Toggle key={t} label={t} checked={on} disabled={!on && c.personality.length >= MAX_TRAITS} onChange={(v) => setC({ ...c, personality: v ? [...c.personality, t] : c.personality.filter((x) => x !== t) })} />
             })}
           </div>
-          <p className="mt-3 text-sm text-ink-soft">Kepribadian memengaruhi pilihan dialog dan reaksi tokoh, tetapi tidak menentukan hasil perkara.</p>
+          <p className="mt-3 text-sm text-ink-soft">Kepribadian memengaruhi variasi dialog dan reaksi tokoh. Kepribadian tidak menentukan kompetensi hukum atau hasil perkara.</p>
         </fieldset>
       )
       break
     case 'daerah':
       body = (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Provinsi asal">
-            <select className={inputCls} value={c.region.province} onChange={(e) => setRegion({ province: e.target.value })}>
-              <option value="">Pilih provinsi</option>
-              {PROVINCES.map((p) => <option key={p}>{p}</option>)}
-            </select>
-          </Field>
-          <Text label="Kota lahir" value={c.region.birthCity} onChange={(v) => setRegion({ birthCity: v })} />
-          <Text label="Kota tempat tumbuh" value={c.region.grewUpCity} onChange={(v) => setRegion({ grewUpCity: v })} />
+          <Combo label="Provinsi asal" value={c.region.province} onChange={(v) => setRegion({ province: v })} options={PROVINCES} hint="Pilih dari daftar 38 provinsi" />
+          <Combo label="Kota kelahiran" value={c.region.birthCity} onChange={(v) => setRegion({ birthCity: v })} options={citiesFor(c.region.province)} hint="Kota di provinsi asal tampil lebih dulu; kabupaten dapat diketik" />
+          <Combo label="Kota tempat tumbuh" value={c.region.grewUpCity} onChange={(v) => setRegion({ grewUpCity: v })} options={citiesFor(c.region.province)} />
           <Text label="Bahasa daerah yang dikuasai" value={c.region.languages} onChange={(v) => setRegion({ languages: v })} placeholder="Opsional" />
           <Text label="Latar keluarga" value={c.region.familyBackground} onChange={(v) => setRegion({ familyBackground: v })} placeholder="Opsional" />
           <Text label="Tradisi keluarga" value={c.region.traditions} onChange={(v) => setRegion({ traditions: v })} placeholder="Opsional" />
@@ -225,40 +259,45 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
         </div>
       )
       break
-    case 'pendidikan':
+    case 'pendidikan': {
+      const E = EDUCATION_OPTIONS
+      const degrees = DEGREES_BY_LEVEL[c.education.level] ?? []
       body = (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Text label="Universitas" value={c.education.university} onChange={(v) => setEdu({ university: v })} placeholder="Opsional" />
-          <Text label="Gelar" value={c.education.degree} onChange={(v) => setEdu({ degree: v })} />
-          <Text label="Prestasi akademik" value={c.education.achievements} onChange={(v) => setEdu({ achievements: v })} placeholder="Opsional" />
-          <Text label="Organisasi mahasiswa" value={c.education.organizations} onChange={(v) => setEdu({ organizations: v })} placeholder="Opsional" />
-          <Text label="Pengalaman magang" value={c.education.internship} onChange={(v) => setEdu({ internship: v })} placeholder="Opsional" />
-          <Text label="Pekerjaan sebelumnya" value={c.education.previousJob} onChange={(v) => setEdu({ previousJob: v })} placeholder="Opsional" />
-          <div className="sm:col-span-2"><Text label="Motivasi memilih karier hukum" value={c.education.motivation} onChange={(v) => setEdu({ motivation: v })} placeholder="Opsional" /></div>
+          <Field label="Jenjang pendidikan">
+            <select className={inputCls} value={c.education.level} onChange={(e) => {
+              const level = e.target.value
+              const known = Object.values(DEGREES_BY_LEVEL).flat().includes(c.education.degree)
+              setEdu({ level, degree: known || !c.education.degree ? DEGREES_BY_LEVEL[level][0] : c.education.degree })
+            }}>
+              {EDUCATION_LEVELS.map((l) => <option key={l}>{l}</option>)}
+            </select>
+          </Field>
+          <SelectOther key={`gelar-${c.education.level}`} label="Gelar" value={c.education.degree} options={degrees} onChange={(v) => setEdu({ degree: v })} />
+          <SelectOther label="Universitas" value={c.education.university} options={E.university} onChange={(v) => setEdu({ university: v })} />
+          <SelectOther label="Prestasi akademik" value={c.education.achievements} options={E.achievements} onChange={(v) => setEdu({ achievements: v })} />
+          <SelectOther label="Organisasi mahasiswa" value={c.education.organizations} options={E.organizations} onChange={(v) => setEdu({ organizations: v })} />
+          <SelectOther label="Pengalaman magang" value={c.education.internship} options={E.internship} onChange={(v) => setEdu({ internship: v })} />
+          <SelectOther label="Pekerjaan sebelumnya" value={c.education.previousJob} options={E.previousJob} onChange={(v) => setEdu({ previousJob: v })} />
+          <SelectOther label="Motivasi memilih karier hukum" value={c.education.motivation} options={E.motivation} onChange={(v) => setEdu({ motivation: v })} />
+          <p className="text-sm text-ink-soft sm:col-span-2">Semua isian kecuali jenjang bersifat opsional. Nama universitas dalam daftar adalah fiktif; pilih "Lainnya" untuk menulis sendiri.</p>
         </div>
       )
       break
-    case 'hubungan':
-      body = (
-        <div className="space-y-4">
-          <Choice legend="Preferensi hubungan" cols={2} value={c.relationship.preference} onChange={(v) => setC({ ...c, relationship: { preference: v } })} options={RELATIONSHIP_PREFERENCES} />
-          <p className="text-sm text-ink-soft">Preferensi hubungan terpisah dari gender karakter dan tidak memengaruhi kompetensi atau hasil perkara. Romansa dapat dinonaktifkan sebagai pengaturan permainan tanpa mengubah identitas karakter.</p>
-        </div>
-      )
-      break
+    }
     case 'tinjauan': {
       const rows: [string, ReactNode, CreatorStep][] = [
         ['Nama', name, 'identitas'],
         ['Usia', age !== null ? `${age} tahun` : '—', 'identitas'],
-        ['Kewarganegaraan · domisili', `${c.identity.nationality || '—'} · ${c.identity.domicile || '—'}`, 'identitas'],
+        ['Kewarganegaraan', c.identity.nationality || '—', 'identitas'],
+        ['Domisili saat ini', c.identity.domicile || '—', 'identitas'],
         ['Profesi', professionLabel(c.profession), 'profesi'],
         ['Identitas gender', label(GENDERS, c.identity.gender), 'gender'],
-        ['Ekspresi gender awal', label(GENDER_EXPRESSIONS, c.genderExpression), 'gender'],
+        ['Gaya rambut', label(HAIR_STYLES, c.appearance.hair), 'penampilan'],
         ['Pakaian kantor', label(OUTFITS, c.clothing.kantor), 'pakaian'],
         ['Kepribadian', c.personality.join(', ') || '—', 'kepribadian'],
-        ['Latar daerah', [c.region.province, c.region.grewUpCity].filter(Boolean).join(' · ') || '—', 'daerah'],
-        ['Pendidikan', [c.education.degree, c.education.university].filter(Boolean).join(', ') || '—', 'pendidikan'],
-        ['Preferensi hubungan', label(RELATIONSHIP_PREFERENCES, c.relationship.preference), 'hubungan'],
+        ['Latar daerah', [c.region.province, c.region.birthCity && `lahir di ${c.region.birthCity}`, c.region.grewUpCity && `tumbuh di ${c.region.grewUpCity}`].filter(Boolean).join(' · ') || '—', 'daerah'],
+        ['Pendidikan', [c.education.level, c.education.degree, c.education.university].filter(Boolean).join(', ') || '—', 'pendidikan'],
       ]
       body = (
         <div className="space-y-6">

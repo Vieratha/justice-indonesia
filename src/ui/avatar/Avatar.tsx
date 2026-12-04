@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
-import { APPEARANCE_OPTIONS, type Appearance, type Outfit } from '../../state/character'
-import { AVATAR_ASSETS, FRAME, LAYERS, PORTRAIT_VIEWBOX, type Expression, type Layer } from './layers'
+import { APPEARANCE_OPTIONS, HAIR_STYLES, type Appearance, type HairFringe, type HairLength, type HairStyle, type HairTexture, type Outfit } from '../../state/character'
+import { assetFor, FRAME, LAYERS, PORTRAIT_VIEWBOX, type Expression, type Layer } from './layers'
 
 // Layered 2D avatar renderer (addendum 01 §12). Layer order, frame and the asset registry live in ./layers.
 // Every layer variant without registered art is drawn here as a placeholder SVG.
 
-type Ctx = { a: Appearance; outfit: Outfit; expression: Expression; skin: string; hair: string; eye: string; g: { s: number; w: number; h: number; arm: number; leg: number } }
+type Ctx = { a: Appearance; style: HairStyle; outfit: Outfit; expression: Expression; skin: string; hair: string; eye: string; g: { s: number; w: number; h: number; arm: number; leg: number } }
 
 /**
- * The variant key a layer is drawn with, e.g. "mouth/penuh/senang". Register original art under the same key:
- * AVATAR_ASSETS['mouth/penuh/senang'] = '/avatar/mouth-penuh-senang.png' (drawn in the shared 200×360 frame).
+ * The variant key a layer is drawn with, e.g. "mouth/penuh/senang". Original art for that key goes in
+ * ./art/mouth/penuh/senang.png (shared 200×360 frame); see ./art/README.md.
  * Colour-dependent layers include the colour id so recoloured art can be supplied per colour.
  */
 function variantKey(layer: Layer, c: Ctx): string | null {
@@ -32,14 +32,73 @@ function variantKey(layer: Layer, c: Ctx): string | null {
 const shade = (hex: string, f: number) => '#' + [1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('')
 
 // ── Placeholder drawings ──
-const HAIR: Record<Appearance['hair'], { back?: string; front: string }> = {
-  cepak: { front: 'M72,62 Q72,30 100,30 Q128,30 128,62 Q121,47 100,45 Q79,47 72,62 Z' },
-  'pendek-rapi': { front: 'M70,70 Q66,27 100,27 Q134,27 130,70 Q127,52 113,45 Q97,55 77,51 Q72,58 70,70 Z' },
-  'pendek-ikal': { front: 'M69,70 Q63,25 100,25 Q137,25 131,70 Q128,50 118,48 Q110,54 100,49 Q90,55 82,48 Q72,52 69,70 Z' },
-  bob: { back: 'M66,72 Q60,24 100,24 Q140,24 134,72 L135,110 Q121,114 113,104 L87,104 Q79,114 65,110 Z', front: 'M70,64 Q70,29 100,29 Q130,29 130,64 Q118,50 100,55 Q82,50 70,64 Z' },
-  sedang: { back: 'M64,72 Q58,22 100,22 Q142,22 136,72 L140,128 Q122,132 114,118 L86,118 Q78,132 60,128 Z', front: 'M69,68 Q68,27 100,27 Q132,27 131,68 Q122,48 104,50 Q90,60 72,58 Z' },
-  'panjang-lurus': { back: 'M64,72 Q58,22 100,22 Q142,22 136,72 L142,178 Q124,184 116,170 L84,170 Q76,184 58,178 Z', front: 'M69,70 Q68,27 100,27 Q132,27 131,70 Q124,47 100,47 Q78,52 69,70 Z' },
-  'panjang-ikat': { back: 'M126,44 Q150,52 146,104 Q144,140 134,150 Q130,120 132,96 Q130,66 120,52 Z', front: 'M70,66 Q68,27 100,27 Q132,27 130,66 Q124,44 100,42 Q76,44 70,66 Z' },
+// Hair is drawn from the catalog parameters (length, texture, fringe, extra), so every catalog entry changes the preview.
+type Pt = [number, number]
+/** Smooth path through points (quadratic segments through the midpoints). */
+function smooth(pts: Pt[]): string {
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x, y] = pts[i], [nx, ny] = pts[i + 1]
+    d += ` Q${x.toFixed(1)},${y.toFixed(1)} ${((x + nx) / 2).toFixed(1)},${((y + ny) / 2).toFixed(1)}`
+  }
+  const [lx, ly] = pts.at(-1)!
+  return `${d} L${lx.toFixed(1)},${ly.toFixed(1)}`
+}
+const WAVE: Record<HairTexture, { amp: number; freq: number; spread: number }> = {
+  lurus: { amp: 0, freq: 0, spread: 38 }, bergelombang: { amp: 3, freq: 0.32, spread: 44 }, keriting: { amp: 4.5, freq: 0.75, spread: 52 },
+}
+const BOTTOM: Record<HairLength, number> = { pendek: 86, sedang: 120, panjang: 180 }
+
+/** Back silhouette: crown, both sides down to the hair length, a soft bottom edge. */
+function hairBackPath(h: HairStyle): string {
+  const w = WAVE[h.texture], bottom = BOTTOM[h.length]
+  const side = (dir: -1 | 1): Pt[] => {
+    const pts: Pt[] = []
+    for (let y = 70; y <= bottom; y += 6) {
+      const t = (y - 70) / Math.max(1, bottom - 70)
+      pts.push([100 + dir * (35 + (w.spread - 35) * t + w.amp * Math.sin(y * w.freq)), y])
+    }
+    return pts
+  }
+  const left = side(-1), right = side(1).reverse()
+  const scallops = h.texture === 'keriting' ? 5 : 2
+  const edge: Pt[] = Array.from({ length: scallops + 1 }, (_, i) => [left.at(-1)![0] + ((right[0][0] - left.at(-1)![0]) * i) / scallops, bottom + (i % 2 ? -6 : 0)])
+  const crown: Pt[] = [[right.at(-1)![0], 70], [132, 34], [100, 20], [68, 34]]
+  return smooth([...left, ...edge, ...right, ...crown, left[0]]) + ' Z'
+}
+
+const FRINGE: Record<HairFringe, string> = {
+  cepak: 'M72,62 Q72,30 100,30 Q128,30 128,62 Q121,47 100,45 Q79,47 72,62 Z',
+  samping: 'M70,70 Q66,27 100,27 Q134,27 130,70 Q127,52 113,45 Q97,55 77,51 Q72,58 70,70 Z',
+  tengah: 'M69,70 Q66,26 100,26 Q134,26 131,70 Q128,50 112,44 Q104,42 100,48 Q96,42 88,44 Q72,50 69,70 Z',
+  poni: 'M69,72 Q66,25 100,25 Q134,25 131,72 L129,57 Q100,53 71,57 Z',
+  jabrik: 'M70,66 Q70,34 76,32 L73,19 L86,28 L88,13 L98,26 L105,11 L110,27 L121,16 L120,31 L131,25 Q131,42 130,66 Q124,48 100,46 Q78,48 70,66 Z',
+  undercut: 'M75,58 Q72,30 100,26 Q128,24 130,44 L130,52 Q120,40 104,42 Q90,48 76,51 Z',
+}
+
+function hairBack(c: Ctx): ReactNode {
+  const h = c.style
+  if (h.extra === 'cepol') return <circle cx={100} cy={24} r={13} fill={c.hair} />
+  if (h.extra === 'ikat') return <path d="M126,44 Q150,52 146,104 Q144,140 134,150 Q130,120 132,96 Q130,66 120,52 Z" fill={c.hair} />
+  if (h.extra === 'kepang') return <g fill={c.hair}>{Array.from({ length: 8 }, (_, i) => <ellipse key={i} cx={126 + i * 1.2} cy={62 + i * 14} rx={7 - i * 0.3} ry={8} />)}</g>
+  if (h.length === 'pendek' && h.texture === 'lurus') return null
+  return <path d={hairBackPath(h)} fill={c.hair} />
+}
+
+function hairFront(c: Ctx): ReactNode {
+  const h = c.style, dark = shade(c.hair, 0.72)
+  const tied = !!h.extra
+  const lock = h.length === 'pendek' || tied ? 0 : BOTTOM[h.length] - (h.length === 'panjang' ? 60 : 22)
+  return (
+    <g fill={c.hair}>
+      {h.fringe === 'undercut' && [-1, 1].map((d) => <path key={d} d={`M${100 + d * 31},72 L${100 + d * 29},50 L${100 + d * 22},48 L${100 + d * 24},66 Z`} opacity={0.55} />)}
+      <path d={FRINGE[h.fringe]} />
+      {lock > 0 && [-1, 1].map((d) => <path key={d} d={`M${100 + d * 34},60 Q${100 + d * 38},${lock - 20} ${100 + d * 33},${lock} L${100 + d * 27},${lock - 8} Q${100 + d * 30},${lock - 28} ${100 + d * 28},62 Z`} />)}
+      {h.texture === 'keriting' && [76, 86, 96, 106, 116, 124].map((x, i) => <circle key={x} cx={x} cy={i % 2 ? 36 : 40} r={6} />)}
+      {h.texture === 'bergelombang' && <path d="M80,40 q6,6 12,0 t12,0 M90,34 q5,5 10,0 t10,0" fill="none" stroke={dark} strokeWidth={1.3} strokeLinecap="round" />}
+      {h.texture === 'lurus' && h.fringe !== 'cepak' && <path d="M88,32 Q96,40 98,48 M110,31 Q106,40 108,46" fill="none" stroke={dark} strokeWidth={1} strokeLinecap="round" opacity={0.6} />}
+    </g>
+  )
 }
 
 function eye(x: number, c: Ctx, side: -1 | 1): ReactNode {
@@ -87,7 +146,7 @@ function torso(c: Ctx, bottom = 234) {
 }
 
 const DRAW: Record<Layer, (c: Ctx) => ReactNode> = {
-  'hair-back': (c) => HAIR[c.a.hair].back && <path d={HAIR[c.a.hair].back} fill={c.hair} />,
+  'hair-back': hairBack,
   body: (c) => {
     const { s, h, arm, leg } = c.g
     return (
@@ -162,7 +221,7 @@ const DRAW: Record<Layer, (c: Ctx) => ReactNode> = {
   'facial-hair': (c) => c.a.facialHair === 'kumis'
     ? <path d="M91,90.5 Q100,86 109,90.5 Q100,89 91,90.5 Z" fill={c.hair} stroke={c.hair} strokeWidth={1.6} strokeLinejoin="round" />
     : <path d="M75,86 Q78,104 100,106 Q122,104 125,86 Q122,98 100,100 Q78,98 75,86 Z" fill={c.hair} opacity={0.45} />,
-  'hair-front': (c) => <g fill={c.hair}><path d={HAIR[c.a.hair].front} />{c.a.hair === 'pendek-ikal' && [76, 86, 96, 106, 116, 124].map((x, i) => <circle key={x} cx={x} cy={i % 2 ? 36 : 40} r={6} />)}</g>,
+  'hair-front': hairFront,
   accessories: (c) => (
     <g>
       {c.a.earrings && [72, 128].map((x) => <circle key={x} cx={x} cy={82} r={2.2} fill="#c9a24a" />)}
@@ -176,7 +235,7 @@ const colorOf = <K extends 'skin' | 'eyeColor' | 'hairColor'>(k: K, id: string) 
 export function Avatar({ appearance: a, outfit, expression = 'netral', view = 'full', label, className = '' }: { appearance: Appearance; outfit: Outfit; expression?: Expression; view?: 'full' | 'portrait'; label: string; className?: string }) {
   const m = { ramping: 0.9, sedang: 1, berisi: 1.15 }[a.bodyType]
   const [s, w, h] = { 'bahu-lebar': [40, 29, 29], seimbang: [35, 27, 30], 'pinggul-lebar': [31, 23, 35] }[a.proportion].map((v) => v * m)
-  const c: Ctx = { a, outfit, expression, skin: colorOf('skin', a.skin), hair: colorOf('hairColor', a.hairColor), eye: colorOf('eyeColor', a.eyeColor), g: { s, w, h, arm: 11 * m, leg: 14 * m } }
+  const c: Ctx = { a, style: HAIR_STYLES.find((h) => h.id === a.hair) as HairStyle, outfit, expression, skin: colorOf('skin', a.skin), hair: colorOf('hairColor', a.hairColor), eye: colorOf('eyeColor', a.eyeColor), g: { s, w, h, arm: 11 * m, leg: 14 * m } }
   const scale = view === 'full' ? { pendek: 0.95, sedang: 1, tinggi: 1.04 }[a.height] : 1
 
   return (
@@ -185,7 +244,7 @@ export function Avatar({ appearance: a, outfit, expression = 'netral', view = 'f
         {LAYERS.map((layer) => {
           const key = variantKey(layer, c)
           if (!key) return null
-          const asset = AVATAR_ASSETS[key]
+          const asset = assetFor(key)
           return <g key={layer} data-layer={layer}>{asset ? <image href={asset} width={FRAME.width} height={FRAME.height} /> : DRAW[layer](c)}</g>
         })}
       </g>

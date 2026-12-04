@@ -14,5 +14,14 @@ export type Layer = (typeof LAYERS)[number]
 export const FRAME = { width: 200, height: 360 }
 export const PORTRAIT_VIEWBOX = '52 16 96 104'
 
-/** Original art per variant key. Empty: every layer uses its placeholder drawing. */
-export const AVATAR_ASSETS: Record<string, string> = {}
+// Original art (see ./art/README.md): a file at art/<variant key>.png|webp|svg replaces that layer's placeholder.
+// No files yet, so every layer uses its placeholder drawing.
+const files = import.meta.glob('./art/**/*.{png,webp,svg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+export const AVATAR_ASSETS: Record<string, string> = Object.fromEntries(
+  Object.entries(files).map(([path, url]) => [path.slice('./art/'.length).replace(/\.(png|webp|svg)$/, ''), url]),
+)
+
+/** Most specific art for a variant key: "mouth/penuh/senang", then "mouth/penuh", then "mouth". */
+export function assetFor(key: string): string | undefined {
+  for (let k = key; k; k = k.slice(0, Math.max(0, k.lastIndexOf('/')))) if (AVATAR_ASSETS[k]) return AVATAR_ASSETS[k]
+}

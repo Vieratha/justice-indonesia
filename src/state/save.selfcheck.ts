@@ -32,7 +32,6 @@ class FakeStorage {
 const store = new FakeStorage()
 Object.defineProperty(globalThis, 'localStorage', { value: store, configurable: true })
 const S = await import('./save.ts')
-const C = await import('./character.ts')
 
 const NS = 'justice-indonesia:'
 const legacy = (o: object) => JSON.stringify({ version: 1, playerName: 'Raka Pradipta', chapter: 1, savedAt: '2026-12-04T01:00:00.000Z', ...o })
@@ -185,7 +184,7 @@ check('profiles are sorted by last played', () => {
   assert.deepEqual(S.listProfiles().map((e) => e.profile && S.profileName(e.profile)), ['A', 'B'])
 })
 
-// ── Tahap 2: profile v2, drafts, creator rules ──
+// ── Tahap 2: profile v2 and drafts (creator rules: character.selfcheck.ts) ──
 check('Tahap 1 (v1) profile is read as a confirmed character and left untouched on disk', () => {
   reset(); S.migrateLegacyData()
   const v1 = JSON.stringify({ version: 1, id: 'old', name: 'Raka Adi Pradipta', profession: 'jaksa', preferences: { theme: 'mawar-arsip' }, createdAt: '2026-12-04T00:00:00Z', updatedAt: '2026-12-04T00:00:00Z' })
@@ -215,39 +214,6 @@ check('draft: created from the Main Menu name, saved per step, confirmed explici
   assert.equal(S.listProfiles()[0].profile?.status, 'confirmed')
   assert.equal(S.profileName(done), 'Sekar Ayu Lestari')
   assert.throws(() => S.updateProfile(done, { character: { ...character, identity: { ...character.identity, firstName: ' ' } } }), S.SaveError)
-})
-
-check('theme rule, names and age', () => {
-  assert.equal(C.themeForGender('laki-laki'), 'biru-arsip')
-  assert.equal(C.themeForGender('perempuan'), 'mawar-arsip')
-  assert.deepEqual(C.splitName('  Wayan  '), { firstName: 'Wayan', middleName: '', lastName: '' })
-  assert.equal(C.displayName(C.splitName('A B C D')), 'A B C D')
-  assert.equal(C.ageOn('2000-12-05', new Date(2026, 11, 4)), 25)
-  assert.equal(C.ageOn('2000-12-04', new Date(2026, 11, 4)), 26)
-  assert.equal(C.ageOn('2001-02-30'), null)
-  assert.equal(C.ageOn(''), null)
-})
-
-check('creator validation per step', () => {
-  const c = C.defaultCharacter('Bima')
-  assert.equal(C.stepErrors(c, 'profesi').length, 0)
-  assert.equal(C.stepErrors(c, 'gender').length, 2)
-  assert.equal(C.stepErrors(c, 'identitas').length, 1, 'birth date missing')
-  assert.equal(C.stepErrors({ ...c, clothing: { ...c.clothing, formal: 'formal-setelan' } }, 'pakaian').length, 1, 'locked design')
-  assert.equal(C.stepErrors({ ...c, personality: ['Analitis', 'Tenang', 'Asertif'] }, 'kepribadian').length, 1)
-  const full = { ...c, identity: { ...c.identity, gender: 'laki-laki' as const, birthDate: '1999-01-01' }, genderExpression: 'androgini' as const, personality: ['Analitis' as const], region: { ...c.region, province: 'Bali' }, relationship: { preference: 'tidak-romansa' as const } }
-  assert.deepEqual(C.allErrors(full), [])
-})
-
-check('stored character data is cleaned, never trusted', () => {
-  const n = C.normalizeCharacter({ profession: 'hakim', identity: { firstName: 'X', gender: 'robot' }, appearance: { skin: 'ungu', glasses: 'ya' }, personality: ['Analitis', 'Jahat', 'Tenang', 'Asertif'], region: { province: 'Atlantis' }, clothing: { kantor: 'sidang-rok' } }, '')
-  assert.equal(n.profession, 'jaksa')
-  assert.equal(n.identity.gender, null)
-  assert.equal(n.appearance.skin, C.DEFAULT_APPEARANCE.skin)
-  assert.equal(n.appearance.glasses, false)
-  assert.deepEqual(n.personality, ['Analitis', 'Tenang'])
-  assert.equal(n.region.province, '')
-  assert.equal(n.clothing.kantor, C.DEFAULT_CLOTHING.kantor, 'outfit from another category rejected')
 })
 
 console.log(`\n${n} checks passed`)
