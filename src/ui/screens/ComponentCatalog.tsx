@@ -70,7 +70,8 @@ export function ComponentCatalog() {
         </Card>
 
         <Card title="Sumber daya & progres">
-          <div className="flex flex-wrap gap-5">
+          {/* StatTile belongs to the dark top bar, so it is previewed on chrome. */}
+          <div className="chrome flex flex-wrap gap-5 rounded bg-charcoal p-3">
             <StatTile icon="energy" label="Energi" value="72/100" />
             <StatTile icon="time" label="Waktu" value="Hari 3/30" compact />
           </div>

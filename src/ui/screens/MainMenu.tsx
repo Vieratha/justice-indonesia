@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { loadGame, newGame, saveGame, type GameState } from '../../state/save'
+import { listProfiles, validSaves } from '../../state/save'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
 import { PrototypeTag } from '../components/PrototypeTag'
@@ -48,11 +48,13 @@ function CaseDesk() {
   )
 }
 
-// Batch 1 behaviour is unchanged: new game, overwrite confirmation, continue from save.
-export function MainMenu({ onStart }: { onStart: (g: GameState) => void }) {
+// Tahap 1 (D3): Permainan Baru always creates a new profile (no overwrite); Lanjutkan only loads.
+export function MainMenu({ onNewGame, onContinue }: { onNewGame: (name: string) => void; onContinue: () => void }) {
   const [name, setName] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const existing = loadGame()
+  const profiles = listProfiles()
+  // Most recent valid save across profiles (listProfiles is sorted by last played).
+  const latest = profiles.flatMap((e) => (e.profile ? validSaves(e).map((s) => ({ profile: e.profile!, save: s })) : [])).sort((a, b) => b.save.savedAt.localeCompare(a.save.savedAt))[0]
 
   return (
     <main className="chrome grid min-h-screen bg-charcoal text-bone lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -70,11 +72,10 @@ export function MainMenu({ onStart }: { onStart: (g: GameState) => void }) {
             onSubmit={(e) => {
               e.preventDefault()
               if (!name.trim()) return
-              if (existing && !confirm(`Timpa simpanan ${existing.playerName}?`)) return
-              onStart(saveGame(newGame(name.trim())))
+              onNewGame(name.trim())
             }}
           >
-            <label htmlFor="player-name" className="block text-xs font-semibold uppercase tracking-widest text-bone-muted">Nama jaksa</label>
+            <label htmlFor="player-name" className="block text-xs font-semibold uppercase tracking-widest text-bone-muted">Nama Karakter</label>
             <div className="flex flex-col gap-3 sm:flex-row">
               <input
                 id="player-name"
@@ -88,16 +89,18 @@ export function MainMenu({ onStart }: { onStart: (g: GameState) => void }) {
             </div>
           </form>
 
-          {existing && (
+          {profiles.length > 0 && (
             <button
               type="button"
-              onClick={() => onStart(existing)}
+              onClick={onContinue}
               className="group mt-4 flex w-full items-center justify-between gap-4 rounded-sm border border-bone-muted/30 bg-olive px-4 py-3 text-left transition-colors hover:bg-olive-light"
             >
               <span>
                 <span className="block font-serif text-lg text-bone">Lanjutkan</span>
                 <span className="block text-sm text-bone-muted">
-                  Jaksa {existing.playerName} · Chapter {existing.chapter} · {new Date(existing.savedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  {latest
+                    ? `${latest.profile.profession === 'advokat' ? 'Advokat' : 'Jaksa'} ${latest.profile.name} · Chapter ${latest.save.chapter} · ${new Date(latest.save.savedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                    : 'Belum ada simpanan yang dapat dimuat'}
                 </span>
               </span>
               <span aria-hidden="true" className="text-brass-light transition-transform group-hover:translate-x-1">→</span>

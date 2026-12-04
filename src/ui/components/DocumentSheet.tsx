@@ -30,7 +30,7 @@ export type DocumentSheetProps = {
 export function DocumentSheet({ docType, number, date, subject, caseRef, fields = [], signer, stamp, children, className = '' }: DocumentSheetProps) {
   const rows = [...fields, ...(subject ? [{ label: 'Perihal', value: subject }] : []), ...(caseRef ? [{ label: 'Perkara', value: caseRef }] : [])]
   return (
-    <article className={`paper-texture relative mx-auto max-w-3xl bg-paper px-6 py-8 text-ink shadow-paper sm:px-12 sm:py-10 ${className}`}>
+    <article className={`institutional paper-texture relative mx-auto max-w-3xl bg-paper px-6 py-8 text-ink shadow-paper sm:px-12 sm:py-10 ${className}`}>
       <header className="flex items-center gap-4 border-b-4 border-double border-ink pb-3">
         <Emblem />
         <div className="flex-1 text-center">

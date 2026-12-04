@@ -29,7 +29,7 @@
   --color-on-accent: #f4efe4;    /* text on primary buttons */
   --color-accent-hover: #6b5129; /* primary button hover */
 
-  /* Soft Institutional (in-game sidebar). Values for the rest of the in-game UI live in .ingame below. */
+  /* In-game sidebar tokens. Theme values (Biru Arsip / Mawar Arsip) live in .ingame below. */
   --color-sage: #d9ded2;         /* active navigation */
   --color-sidebar: #bec6b5;      /* muted olive */
   --color-sidebar-hover: #cad1c1;
@@ -69,24 +69,71 @@
     --focus: var(--color-brass-light);
   }
 
-  /* Soft Institutional: the in-game palette. Scoped to the AppShell so the approved Main Menu keeps
-     the global values above. Components keep their semantic class names (bg-paper, text-ink, …). */
+  /* In-game themes (GDD §14). Scoped to .ingame (AppShell, toasts) so the approved Main Menu keeps the
+     global Legal Noir values above. Components keep their semantic class names (bg-paper, text-ink, …).
+     Biru Arsip is the default; Mawar Arsip applies when <html data-theme="mawar-arsip"> (see ui/theme.ts).
+     Stored per character profile; never locked. Every text/background pair is checked for WCAG AA. */
   .ingame {
-    --color-beige: #e8e5da;        /* warm ivory workspace */
-    --color-beige-dark: #dcd8cb;   /* insets, table heads, tracks */
-    --color-paper: #f5f2e9;        /* soft paper panels and documents */
-    --color-line: #d2cbbe;         /* hairlines, warm taupe at low strength */
-    --color-ink: #2f2c27;
-    --color-ink-soft: #5e564c;     /* deep taupe for secondary text */
-    --color-brass-deep: #b69d78;   /* soft brass primary button */
-    --color-on-accent: #2f2c27;    /* dark text on soft brass */
-    --color-accent-hover: #c4ad8b; /* hover lightens instead of darkening */
-    --color-brass-dark: #6e5a3c;   /* links, focus ring, active tab */
-    --color-charcoal: #46443e;     /* softened top bar and toasts */
-    --color-bone-muted: #c8c0b1;
-    --color-brass-light: #d2bd98;  /* accents on the top bar */
-    --shadow-paper: 0 1px 0 rgb(94 86 76 / 0.06), 0 3px 10px -2px rgb(94 86 76 / 0.12), 0 18px 32px -18px rgb(94 86 76 / 0.28);
-    --shadow-lift: 0 2px 6px rgb(47 44 39 / 0.12), 0 20px 40px -16px rgb(47 44 39 / 0.35);
+    --color-charcoal: #3f4a5c;     /* top bar, toasts, active nav bar */
+    --color-bone: #eef2f7;         /* text on top bar */
+    --color-bone-muted: #c7d2e0;
+    --color-brass-light: #c7d2e0;  /* icons and focus ring on the top bar */
+    --color-olive-light: #4b576b;  /* chrome hover */
+    --color-sidebar: #c9d3e0;
+    --color-sidebar-hover: #d5dde8;
+    --color-sage: #e1e8f1;         /* active nav item */
+    --color-sidebar-text-soft: #4d5869;
+    --color-beige: #e8edf3;        /* workspace */
+    --color-beige-dark: #dbe2eb;   /* insets, table heads, tracks */
+    --color-paper: #f6f8fb;        /* panels and documents */
+    --color-line: #cfd8e3;
+    --color-ink: #1f2733;
+    --color-ink-soft: #4d5869;
+    --color-brass-deep: #9fb3cf;   /* primary button */
+    --color-on-accent: #1b2636;
+    --color-accent-hover: #b3c3d9;
+    --color-brass-dark: #3f4a5c;   /* links, focus ring, active tab */
+    --color-brass: #9fb3cf;        /* decorative rules, underlines */
+    --color-taupe: #4d5869;        /* progress fill */
+    --shadow-paper: 0 1px 0 rgb(63 74 92 / 0.06), 0 3px 10px -2px rgb(63 74 92 / 0.12), 0 18px 32px -18px rgb(63 74 92 / 0.28);
+    --shadow-lift: 0 2px 6px rgb(31 39 51 / 0.12), 0 20px 40px -16px rgb(31 39 51 / 0.35);
+  }
+  :root[data-theme="mawar-arsip"] .ingame {
+    --color-charcoal: #5c4450;
+    --color-bone: #f8eef2;
+    --color-bone-muted: #e6cdd6;
+    --color-brass-light: #e6cdd6;
+    --color-olive-light: #6a5160;
+    --color-sidebar: #e6cdd6;
+    --color-sidebar-hover: #ecd8df;
+    --color-sage: #f2e2e8;
+    --color-sidebar-text-soft: #6b4f5a;
+    --color-beige: #f4e9ec;
+    --color-beige-dark: #eadbe0;
+    --color-paper: #fcf6f8;
+    --color-line: #e8d6dc;
+    --color-ink: #33242a;
+    --color-ink-soft: #6b4f5a;
+    --color-brass-deep: #dbaebd;
+    --color-on-accent: #3a1e29;
+    --color-accent-hover: #e5c1cd;
+    --color-brass-dark: #5c4450;
+    --color-brass: #dbaebd;
+    --color-taupe: #6b4f5a;
+    --shadow-paper: 0 1px 0 rgb(92 68 80 / 0.06), 0 3px 10px -2px rgb(92 68 80 / 0.12), 0 18px 32px -18px rgb(92 68 80 / 0.28);
+    --shadow-lift: 0 2px 6px rgb(51 36 42 / 0.12), 0 20px 40px -16px rgb(51 36 42 / 0.35);
+  }
+
+  /* Official documents keep one institutional paper look, whatever the in-game theme (GDD §14).
+     Same values as the global Legal Noir tokens, i.e. the BAP document on the Main Menu. */
+  .institutional {
+    --color-paper: #f4efe4;
+    --color-ink: #292923;
+    --color-ink-soft: #57534a;
+    --color-line: #c9bba1;
+    --color-brass: #9c7948;
+    --color-brass-dark: #6b5129;
+    --shadow-paper: 0 1px 1px rgb(41 41 35 / 0.08), 0 2px 6px rgb(41 41 35 / 0.08), 0 12px 28px -12px rgb(41 41 35 / 0.25);
   }
 
   dialog::backdrop {

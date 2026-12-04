@@ -12,7 +12,7 @@ function Item({ to, label, icon, active, rail, onNavigate, sub }: { to: string; 
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       title={rail ? label : undefined}
-      className={`flex items-center gap-3 rounded px-3 py-2 text-sm transition-colors ${rail ? 'justify-center' : ''} ${active ? 'bg-sage text-ink shadow-[inset_3px_0_0_var(--color-ink-soft)]' : 'text-ink hover:bg-sidebar-hover'}`}
+      className={`flex items-center gap-3 rounded px-3 py-2 text-sm transition-colors ${rail ? 'justify-center' : ''} ${active ? 'bg-sage text-ink shadow-[inset_3px_0_0_var(--color-charcoal)]' : 'text-ink hover:bg-sidebar-hover'}`}
     >
       <Icon name={icon} />
       {rail ? <span className="sr-only">{label}</span> : (

@@ -61,7 +61,7 @@ function ResourcePopover({ items }: { items: ReturnType<typeof resourceList> }) 
   )
 }
 
-export function TopBar({ playerName, rank, resources, onOpenMenu, onSave }: { playerName: string; rank: string; resources: Resources; onOpenMenu: () => void; onSave: () => void }) {
+export function TopBar({ playerName, rank, chapter, resources, onOpenMenu, onSave }: { playerName: string; rank: string; chapter: number; resources: Resources; onOpenMenu: () => void; onSave: () => void }) {
   const items = resourceList(resources)
   const unread = MOCK_NOTIFICATIONS.filter((n) => !n.read).length
 
@@ -73,7 +73,7 @@ export function TopBar({ playerName, rank, resources, onOpenMenu, onSave }: { pl
 
       <div className="min-w-0 leading-tight">
         <p className="truncate font-serif text-bone">Jaksa {playerName}</p>
-        <p className="truncate text-xs text-bone-muted">{rank}, Bab 1</p>
+        <p className="truncate text-xs text-bone-muted">{rank}, Bab {chapter}</p>
       </div>
 
       <div className="ml-auto flex items-center gap-3 sm:gap-4">

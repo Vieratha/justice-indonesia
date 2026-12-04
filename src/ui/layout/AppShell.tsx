@@ -6,7 +6,7 @@ import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 
 // ≥1280 full sidebar · 768–1279 icon rail · <768 drawer (native <dialog>: Esc closes, focus stays inside).
-export function AppShell({ route, playerName, rank, resources, onSave, children }: { route: Route; playerName: string; rank: string; resources: Resources; onSave: () => void; children: ReactNode }) {
+export function AppShell({ route, playerName, rank, chapter, resources, onSave, children }: { route: Route; playerName: string; rank: string; chapter: number; resources: Resources; onSave: () => void; children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
   const main = useRef<HTMLElement>(null)
@@ -47,7 +47,7 @@ export function AppShell({ route, playerName, rank, resources, onSave, children 
       </dialog>
 
       <div className="min-w-0">
-        <TopBar playerName={playerName} rank={rank} resources={resources} onOpenMenu={() => setDrawerOpen(true)} onSave={onSave} />
+        <TopBar playerName={playerName} rank={rank} chapter={chapter} resources={resources} onOpenMenu={() => setDrawerOpen(true)} onSave={onSave} />
         <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 outline-none sm:px-8 sm:py-8">
           {children}
         </main>
