@@ -1,6 +1,6 @@
 # JUSTICE: INDONESIA
 
-Prosecutor simulation game (web). Design: [docs/GDD.md](docs/GDD.md).
+Indonesian legal career simulation game (web) with two playable professions: Jaksa (prosecutor) and Advokat (lawyer). Design: [docs/GDD.md](docs/GDD.md).
 
 Stack: React + TypeScript + Vite + Tailwind CSS. Saves to LocalStorage for now.
 

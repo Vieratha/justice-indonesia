@@ -20,13 +20,14 @@
 | Header, §1 | Dua profesi yang dapat dimainkan: Jaksa dan Advokat. Pilar ke-8: Inti Hukum Dulu |
 | §2.2 | Hakim, hakim agung, dan hakim MK ditegaskan sebagai NPC atau posisi institusi saja |
 | §4 | Loop inti v1.1 ditandai sebagai loop Jaksa; loop Advokat dirancang pada Tahap 6 |
+| §10 | "Integritas" dalam penilaian persidangan diganti "perilaku profesional" dan dibedakan dari statistik Integritas |
 | §12 | Atribut dipisah menjadi Kompetensi Hukum dan Statistik Sosial; Sumber Daya tinggal Energi, Anggaran, Waktu |
-| §14 | Identitas visual yang sudah disetujui: Main Menu Legal Noir dan dua tema in-game (Biru Arsip, Mawar Arsip) |
-| §15 | Modul baru: Profil Karakter, Statistik Sosial, LegalRule Registry, modul ekspansi |
+| §14 | Identitas visual yang sudah disetujui: Main Menu Legal Noir dan dua tema in-game (tema awal mengikuti gender, disimpan per profil, tidak dikunci; Biru Arsip default sementara); tema dasar dan aksen personal terpisah; dokumen resmi tetap kertas institusional; onboarding setelah Permainan Baru; isian Nama Karakter |
+| §15 | Modul baru: Profil Karakter, Statistik Sosial, LegalRule Registry, modul ekspansi; daftar utang teknis |
 | §16 | MVP dipecah menjadi MVP 1 (Prosecutor Vertical Slice) dan MVP 2 (Full Legal Career Simulation) |
-| §17 | Roadmap Tahap 0–11, dipetakan ke Batch v1.1 |
+| §17 | Roadmap Tahap 0–11 dengan pemetaan Batch v1.1 yang eksplisit |
 | §18, §19 | Aturan QA dan kriteria keberhasilan disesuaikan |
-| §20–§22 | Baru: Arsitektur Berlapis, Statistik Sosial, Penanda dan Dokumen Pendukung |
+| §20–§22 | Baru: Arsitektur Berlapis, Statistik Sosial, Penanda, Dokumen Pendukung, Prioritas Dokumen |
 
 ## 1. GAME OVERVIEW
 
@@ -503,6 +504,12 @@ Karakter menggunakan gaya **2D anime modern** dengan avatar berlapis (lihat adde
 
 Main Menu Legal Noir yang sudah disetujui dipertahankan dan tidak dirombak. Welcome, akun lokal, dan Character Creator adalah **onboarding setelah pemain memilih Permainan Baru** di Main Menu (dijabarkan di addendum 01).
 
+Isian nama di Main Menu adalah **nama awal karakter** dengan label "Nama Karakter", bukan khusus nama Jaksa. Layout visual Main Menu tidak berubah. Nama itu diteruskan otomatis ke Character Creator dan dapat diedit di sana; hanya ada **satu sumber data nama**. Kejaksaan Negeri Adikara hanya menjadi konteks institusional untuk karakter berprofesi Jaksa dan tidak ditampilkan sebagai tempat kerja karakter Advokat.
+
+Teks "Kejaksaan Negeri Adikara" di Main Menu **dipertahankan** sebagai elemen visual dan atmosfer dunia fiktif. Teks itu bukan penetapan profesi atau institusi karakter sebelum pemain memilih profesi. Jika karakter memilih Jaksa, Kejaksaan Negeri Adikara dapat menjadi institusi tempat karakter bekerja; jika memilih Advokat, identitas institusional karakter mengikuti jalur Advokat. Desain dan layout Main Menu tidak diubah.
+
+Alur tombol **Lanjutkan** dijabarkan di addendum 01 §3.
+
 **Design Language**
 
 *Main Menu — Legal Noir (disetujui).*
@@ -516,10 +523,26 @@ Main Menu Legal Noir yang sudah disetujui dipertahankan dan tidak dirombak. Welc
 | Brass (aksen) | #9C7948 |
 | Burgundy | #784440 |
 
-*In-game UI — dua tema yang disetujui.* Tema **tidak ditentukan atau dikunci berdasarkan gender karakter**.
-- Tema bawaan: **Biru Arsip**.
-- Tema dapat diganti melalui Pengaturan sejak awal permainan.
-- Ketika Character Creator tersedia, pemain juga dapat memilih tema di sana.
+*In-game UI — dua tema yang disetujui.*
+- **Tema awal mengikuti gender karakter:** laki-laki → **Biru Arsip**; perempuan → **Mawar Arsip**. Untuk identitas gender selain keduanya, tema awal **dipilih pemain**.
+- **Biru Arsip** adalah default sementara selama belum ada pilihan atau data gender (termasuk sebelum Character Creator ada).
+- Tema dapat diganti melalui Pengaturan kapan saja sejak awal permainan, dan dapat dipilih di Character Creator ketika tersedia.
+- Tema disimpan **per profil karakter**, bukan secara global. Ketika pemain berganti profil, tema mengikuti profil yang aktif.
+- Tema awal adalah **preferensi visual**, bukan batasan identitas atau ekspresi gender. Tema **tidak pernah dikunci**.
+- Main Menu Legal Noir tidak berubah oleh tema apa pun.
+
+*Dokumen resmi.* Dokumen resmi dan dokumen institusional selalu memakai **tampilan kertas institusional yang konsisten**, terlepas dari tema dasar maupun aksen personal karakter.
+
+*Tema dasar dan aksen personal.* UI in-game memiliki dua lapisan terpisah:
+
+| Lapisan | Isi | Ditentukan oleh |
+|---|---|---|
+| **Tema dasar** | Biru Arsip atau Mawar Arsip | Tema awal, lalu pilihan manual pemain |
+| **Aksen personal** | Aksen warna, profil personal, elemen dekoratif pada UI personal | Berkembang bertahap mengikuti ekspresi karakter (addendum 04 §9) |
+
+- Aksen personal tetap berkembang meskipun pemain memilih tema dasar secara manual.
+- Perkembangan aksen **tidak pernah memaksa** pergantian tema dasar dan tidak mengunci pemain pada satu tema.
+- Aksen personal tidak menyentuh UI institusional, dokumen resmi, atau Main Menu.
 
 | Elemen | Biru Arsip | Mawar Arsip |
 |---|---|---|
@@ -581,9 +604,15 @@ Aturan hukum (syarat, ambang batas, larangan) disimpan sebagai data di LegalRule
 
 **Utang Teknis yang Diketahui**
 
-| ID | Ketidaksesuaian | Acuan GDD |
-|---|---|---|
-| TD-01 | Tipe `Resources` di kode (`src/types/game.ts`) dan top bar masih memuat Reputasi dan Integritas sebagai sumber daya. Menurut GDD, sumber daya hanya Energi, Anggaran, dan Waktu; Reputasi Profesional dan Integritas adalah Statistik Sosial | §12, §21 |
+| ID | Ketidaksesuaian | Acuan GDD | Status |
+|---|---|---|---|
+| TD-01 | Tipe `Resources` di kode (`src/types/game.ts`) dan top bar masih memuat Reputasi dan Integritas sebagai sumber daya. Menurut GDD, sumber daya hanya Energi, Anggaran, dan Waktu; Reputasi Profesional dan Integritas adalah Statistik Sosial | §12, §21 | Open; ditangani pada tahap berikutnya |
+| TD-02 | Main Menu masih memakai label "Nama jaksa"; GDD menetapkan label "Nama Karakter" tanpa perubahan layout visual | §14; addendum 01 §2 | Resolved |
+| TD-03 | Teks "Jaksa {nama}" (kartu Lanjutkan di Main Menu, top bar) dan "Kejaksaan Negeri Adikara" (sidebar) ditampilkan tanpa melihat profesi karakter | §14; addendum 01 §1 | Partially resolved; sisa penyesuaian untuk profesi Advokat di Tahap 2 |
+| TD-04 | Tombol Lanjutkan saat ini hanya melanjutkan satu simpanan, tanpa pemilihan profil dan slot | addendum 01 §3 | Resolved |
+| TD-05 | Dokumen resmi (`DocumentSheet`) ikut diwarnai tema dasar karena memakai token `.ingame`; GDD menetapkan kertas institusional yang konsisten | §14 | Resolved |
+| TD-06 | Tema disimpan sebagai satu preferensi global (`justice-indonesia:theme`); GDD menetapkan penyimpanan per profil karakter | §14; addendum 01 §3 | Resolved |
+| TD-07 | Teks layar Pengaturan ("Tema tidak terkait dengan karakter") dan komentar `src/ui/theme.ts` ("never derived from gender") bertentangan dengan aturan tema awal berdasarkan gender | §14 | Resolved |
 
 Utang teknis diselesaikan dalam tahap implementasi yang disetujui terpisah, bukan saat pembaruan dokumentasi.
 
@@ -621,16 +650,23 @@ Game **tidak boleh dianggap lengkap** sebagai simulasi hukum dua profesi sebelum
 
 ## 17. DEVELOPMENT ROADMAP
 
+**Status saat ini**
+- Batch 1: selesai (commit `12c9119`).
+- Batch 2 Phase 1 (design system dan AppShell): selesai, tercatat dalam commit `11131cf`.
+- Tahap 0 (tema Biru Arsip dan Mawar Arsip, kertas institusional untuk dokumen resmi): implementasi dan audit selesai, menunggu commit.
+- Tahap 1 (profil karakter lokal, lima slot manual dan satu autosave per profil, tema per profil, migrasi simpanan lama): implementasi dan audit selesai, menunggu commit.
+- **Tahap berikutnya: Tahap 2**, yaitu Character Creator dan sistem avatar. Belum dimulai; menunggu persetujuan terpisah.
+
 | Tahap | Isi | Batch v1.1 | Milestone |
 |---|---|---|---|
-| 0 | Batch 2 Phase 1: tema Biru Arsip dan Mawar Arsip, lalu commit | Batch 2 | |
-| 1 | Model data karakter, profil lokal, banyak slot simpanan | — | |
-| 2 | Pembuat karakter: profesi, gender, identitas, penampilan (avatar berlapis placeholder) | — | |
+| 0 | Implementasi tema Biru Arsip dan Mawar Arsip, lalu audit visual dan fungsional | Batch 2 | |
+| 1 | Model data karakter, profil lokal, banyak slot simpanan, preferensi tema per profil | — | |
+| 2 | Pembuat karakter: profesi, identitas gender, ekspresi awal, identitas, penampilan, avatar (berlapis, placeholder), tema awal | — | |
 | 3 | Batch 2 Phase 2–6: seluruh UI permainan dengan data contoh | Batch 2 | |
 | 4 | Perkara, bukti, investigasi, wawancara, dakwaan, persidangan untuk Jaksa | Batch 3–7 | |
 | 5 | Cerita Bab 1, aturan 80%, empat statistik sosial awal, sumber daya | Batch 8–9 | **MVP 1** |
 | 6 | Gameplay Advokat | — | **MVP 2** |
-| 7 | Kehidupan pribadi: NPC, hubungan, tiga statistik sosial berikutnya, ekspresi gender, arc hak pribadi | — | |
+| 7 | Kehidupan pribadi: NPC, hubungan, tiga statistik sosial berikutnya, ekspresi gender, arc hak pribadi; Rute Cross-Expression (mekanik unlock, Feminisasi, Maskulinisasi, Keraguan, perkembangan aksen personal, reaksi NPC) | — | |
 | 8 | Progresi profesional, lalu pengangkatan pimpinan institusi (Jaksa Agung) | — | |
 | 9 | Ekspansi: peluang Menteri dan DPR, partai fiktif, pemilu, Modal Politik | — | |
 | 10 | Ekspansi: sistem konstitusional (legislasi, uji materi di MK, Pasal 37) | — | |
@@ -655,13 +691,15 @@ Batch v1.1 sebagai acuan:
 | Batch v1.1 | Tahap |
 |---|---|
 | Batch 1 — Project Foundation | Selesai sebelum Tahap 0 |
-| Batch 2 — Office & Career Dashboard | Tahap 0 (Phase 1) dan Tahap 3 (Phase 2–6) |
+| Batch 2 — Office & Career Dashboard | Phase 1 (selesai, commit `11131cf`), Tahap 0 (tema), dan Tahap 3 (Phase 2–6) |
 | Batch 3–7 | Tahap 4 |
 | Batch 8–9 | Tahap 5 |
-| Batch 10 — Case Content Expansion | Belum dipetakan |
-| Batch 11 — Testing, Balancing & Release | Belum dipetakan |
+| Batch 10 — Case Content Expansion | Belum ditetapkan |
+| Batch 11 — Testing, Balancing & Release | Belum ditetapkan |
 
 Tahap 1, 2, dan 6–11 tidak memiliki padanan Batch di v1.1.
+
+**Nomor Batch tidak sama dengan nomor Tahap.** Batch 10 (Case Content Expansion) berbeda dengan Tahap 10 (Sistem Konstitusional), dan Batch 11 (Testing, Balancing & Release) berbeda dengan Tahap 11 (Rute Presiden). Pekerjaan pengembangan konten kasus, testing, balancing, dan release tetap bagian dari rencana pengembangan. Pemetaan Batch 10 dan 11 ke Tahap berstatus **belum ditetapkan** sampai pembagian pekerjaannya disepakati secara eksplisit.
 
 **Urutan ekspansi:** sistem konstitusional (Tahap 10) adalah ekspansi lanjutan dan dikerjakan **sebelum** rute Presiden (Tahap 11). Rute Presiden berada setelahnya sebagai endgame.
 
@@ -711,6 +749,7 @@ LAPISAN 1  INTI HUKUM (§3–§11)
            Karier Jaksa ║ Karier Advokat   (gameplay berbeda, sistem bersama)
 LAPISAN 2  KEHIDUPAN
            Statistik Sosial · NPC & Hubungan · Identitas & Ekspresi Gender · Arc Hak Pribadi
+           Rute Cross-Expression (Feminisasi / Maskulinisasi, Keraguan)
 LAPISAN 3  PELUANG NASIONAL (ekspansi)
            Opportunity Engine ──► Menteri (diangkat) · DPR (dipilih)
            Political Engine (partai fiktif, koalisi, pemilu) · Constitutional Engine
@@ -765,6 +804,8 @@ Statistik sosial terpisah dari kompetensi hukum (§12). Skala 0–100.
 **Aturan tetap:**
 - Statistik sosial **tidak pernah secara langsung menentukan** keabsahan bukti, kualitas penalaran hukum, atau hasil objektif perkara.
 - Statistik sosial memengaruhi akses, sikap NPC, dan peluang yang muncul.
+- Stat **Feminisasi**, stat **Maskulinisasi**, dan **Keraguan** karakter (addendum 04 §9–§10) bukan bagian dari delapan statistik sosial ini dan bukan kompetensi hukum. Ketiganya juga tidak memengaruhi keabsahan bukti, mutu penalaran hukum, kemampuan profesional, atau hasil objektif perkara.
+- **Keraguan** dan **Kepercayaan Diri** adalah variabel terpisah. Kenaikan Kepercayaan Diri tidak otomatis mengurangi Keraguan; Kepercayaan Diri membantu karakter menghadapi situasi, bukan menghapus tekanan sosial.
 - Statistik **Integritas** berbeda dengan penilaian *perilaku profesional* atas tindakan pemain (§10). Tindakan pemain dapat mengubah statistik Integritas, tetapi statistik itu sendiri tidak menentukan hasil perkara.
 - Angka, pemicu, dan penyeimbangan detail ditetapkan saat implementasi tahap terkait.
 
@@ -780,7 +821,7 @@ Statistik sosial terpisah dari kompetensi hukum (§12). Skala 0–100.
 | [addenda/01-karakter-dan-identitas.md](addenda/01-karakter-dan-identitas.md) | Akun lokal, profil, pembuat karakter, avatar 2D berlapis, model data |
 | [addenda/02-karier-dan-politik.md](addenda/02-karier-dan-politik.md) | Progresi Jaksa dan Advokat, Jaksa Agung, Menteri, DPR, rute Presiden |
 | [addenda/03-sistem-konstitusional.md](addenda/03-sistem-konstitusional.md) | Legislasi, uji materi, Pasal 37 UUD 1945 (ekspansi) |
-| [addenda/04-gender-dan-sosial.md](addenda/04-gender-dan-sosial.md) | Identitas, ekspresi, orientasi; tantangan sosial kontekstual; arc hak pribadi |
+| [addenda/04-gender-dan-sosial.md](addenda/04-gender-dan-sosial.md) | Identitas, ekspresi, orientasi; tantangan sosial kontekstual; arc hak pribadi; Rute Cross-Expression |
 | [legal-research/README.md](legal-research/README.md) | Format catatan riset hukum, status verifikasi, daftar klaim |
 | [archive/GDD-v1.1.md](archive/GDD-v1.1.md) | GDD v1.1, acuan historis |
 

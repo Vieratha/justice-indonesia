@@ -9,6 +9,14 @@ Pemain memilih satu dari dua profesi (GDD §20.2):
 1. **Jaksa** — mulai sebagai jaksa muda di Kejaksaan Negeri Adikara (fiktif).
 2. **Advokat (Pengacara)** — mulai sebagai advokat junior di firma hukum fiktif.
 
+Kejaksaan Negeri Adikara hanya menjadi konteks institusional untuk karakter berprofesi Jaksa. Kejaksaan Negeri Adikara tidak ditampilkan sebagai tempat kerja karakter Advokat.
+
+**Teks di Main Menu.** Teks "Kejaksaan Negeri Adikara" di Main Menu Legal Noir dipertahankan sebagai elemen visual dan atmosfer dunia fiktif (GDD §14):
+1. Teks itu bukan penetapan profesi atau institusi karakter sebelum pemain memilih profesi.
+2. Jika karakter memilih Jaksa, Kejaksaan Negeri Adikara dapat menjadi institusi tempat karakter bekerja.
+3. Jika karakter memilih Advokat, identitas institusional karakter mengikuti jalur Advokat (firma hukum fiktif).
+4. Desain dan layout Main Menu yang sudah disetujui tidak diubah.
+
 Gender karakter menentukan rute naratif utama: **Rute Laki-laki** atau **Rute Perempuan**. Bersama pilihan profesi, ada empat pengalaman utama: Jaksa laki-laki, Jaksa perempuan, Advokat laki-laki, Advokat perempuan.
 
 **Sistem bersama:** investigation engine, evidence management, interview, legal reference, courtroom, chapter progression, save/load.
@@ -19,10 +27,14 @@ Konten yang bergantung gender harus orisinal dan tidak bergantung pada stereotip
 
 Identitas gender, ekspresi gender, dan orientasi seksual adalah atribut terpisah; lihat [04-gender-dan-sosial.md](04-gender-dan-sosial.md).
 
-**Tema UI** (Biru Arsip atau Mawar Arsip, GDD §14) dipilih pemain dan **tidak terkunci pada gender karakter**.
+**Tema UI** (GDD §14): tema awal mengikuti gender karakter (laki-laki → Biru Arsip, perempuan → Mawar Arsip); untuk identitas gender lain, tema awal dipilih pemain. Biru Arsip adalah default sementara selama belum ada pilihan atau data gender. Tema dapat diganti melalui Pengaturan kapan saja dan dapat dipilih di Character Creator. Tema disimpan per profil karakter. Tema awal adalah preferensi visual, bukan batasan identitas atau ekspresi gender, dan tidak pernah dikunci. Aksen personal yang berkembang mengikuti ekspresi karakter terpisah dari tema dasar (addendum 04 §9).
 *Catatan: addendum sumber menyebut palet Soft Institutional; palet itu sudah digantikan oleh dua tema ini.*
 
 ## 2. Alur awal pemain
+Main Menu Legal Noir yang sudah disetujui **dipertahankan dan tidak dirombak**. Langkah berikut adalah **onboarding setelah pemain memilih Permainan Baru** di Main Menu.
+
+**Nama awal dari Main Menu.** Isian nama di Main Menu berlabel "Nama Karakter" (bukan khusus nama Jaksa) dan menjadi nama awal karakter. Layout visual Main Menu tidak berubah. Nama itu diteruskan otomatis ke Character Creator dan dapat diedit di sana (§4). Hanya ada **satu sumber data nama**; Main Menu dan Character Creator tidak menyimpan nama secara terpisah.
+
 1. Welcome Screen
 2. Registrasi / Login Akun Lokal
 3. Pemilihan Profesi
@@ -49,12 +61,27 @@ Versi awal memakai akun lokal tanpa layanan autentikasi jarak jauh.
 - Data karakter dan progres disimpan lokal.
 - Banyak slot simpanan sejauh praktis.
 - Penghapusan simpanan dengan konfirmasi eksplisit.
+- Preferensi tema disimpan per profil karakter. Ketika pemain berganti profil, tema mengikuti profil yang aktif.
 - Mencegah penimpaan profil dan simpanan secara tidak sengaja.
 
 Akun lokal tidak boleh ditampilkan sebagai autentikasi cloud. Arsitektur harus memungkinkan migrasi ke autentikasi backend dan cloud save tanpa menulis ulang model karakter.
 
+**Melanjutkan permainan (tombol Lanjutkan di Main Menu)**
+
+| Keadaan | Perilaku |
+|---|---|
+| Satu profil dan satu save valid | Langsung dilanjutkan |
+| Beberapa profil | Pemain memilih profil terlebih dahulu |
+| Profil sudah dipilih | Pemain memilih save slot milik profil tersebut |
+| Profil yang dipilih hanya punya satu save valid | Boleh langsung dilanjutkan |
+| Tidak ada save valid | Tampilkan keadaan kosong atau informasi yang sesuai |
+
+Memilih Lanjutkan **tidak pernah** membuat progres baru secara otomatis.
+
 ## 4. Identitas karakter
 Nama depan, nama tengah (opsional), nama belakang, gender, tanggal lahir, usia (dihitung), kewarganegaraan, kota asal, domisili saat ini. Semuanya dapat diubah sebelum konfirmasi akhir.
+
+Nama terisi lebih dulu dari isian "Nama Karakter" di Main Menu (§2) dan dapat diedit di sini.
 
 ## 5. Penampilan fisik
 - **Tubuh:** tinggi, tipe tubuh, proporsi umum.
@@ -92,8 +119,14 @@ Spesialisasi dapat memengaruhi keakraban dengan jenis perkara, pilihan dialog, p
 
 ⚖️ Kategori spesialisasi memerlukan riset hukum lebih lanjut sebelum implementasi.
 
-## 11. Preferensi hubungan
-Terpisah dari gender karakter. Pilihan awal: tertarik pada laki-laki, tertarik pada perempuan, tertarik pada keduanya, tidak tertarik romansa. Romansa dapat dinonaktifkan sepenuhnya.
+## 11. Hubungan
+Tiga hal berikut **terpisah** dan tidak digabung menjadi satu atribut:
+
+| Hal | Jenis | Keterangan |
+|---|---|---|
+| **Orientasi seksual** | Atribut identitas karakter | Lihat addendum 04 §1 |
+| **Preferensi hubungan** | Pilihan karakter untuk jalur hubungan | Pilihan awal: tertarik pada laki-laki, tertarik pada perempuan, tertarik pada keduanya, tidak tertarik romansa. Terpisah dari gender karakter |
+| **Romance aktif/nonaktif** | Pengaturan permainan | Menonaktifkan romance **tidak mengubah** identitas karakter, termasuk orientasi seksual dan preferensi hubungan |
 
 Tahapan hubungan: perkenalan, pertemanan, kepercayaan, ketertarikan romantis, berpacaran, konflik hubungan, komitmen, pernikahan bila didukung alur cerita.
 
@@ -118,7 +151,13 @@ Data karakter (**CharacterProfile**) terpisah dari progres permainan (**SaveGame
 
 Kelompok data: AccountProfile, CharacterIdentity, CareerProfile, AppearanceProfile, ClothingProfile, PersonalityProfile, RegionalBackground, EducationBackground, SpecialtyProfile, RelationshipProfile, NarrativeRoute, AvatarConfiguration.
 
-Atribut identitas gender, ekspresi gender, dan orientasi seksual mengikuti addendum 04.
+Atribut identitas gender, ekspresi gender, dan orientasi seksual mengikuti addendum 04. RelationshipProfile memuat preferensi hubungan; orientasi seksual tidak digabung ke dalamnya. Pengaturan romance aktif/nonaktif adalah pengaturan permainan, bukan bagian identitas karakter.
+
+Stat Feminisasi, stat Maskulinisasi, dan Keraguan karakter (addendum 04 §9–§10) adalah data terpisah dari semua atribut di atas. Perubahannya tidak otomatis mengubah identitas gender.
+
+Identitas gender, ekspresi gender, stat Feminisasi, stat Maskulinisasi, dan **penampilan aktual** karakter (AppearanceProfile, ClothingProfile, AvatarConfiguration) tetap terpisah. Ekspresi gender awal dipilih di Character Creator dan dapat berkembang melalui keputusan pemain.
+
+Preferensi tema (tema dasar) adalah preferensi per profil karakter dan terpisah dari data identitas.
 
 ## 14. Tinjauan karakter
 Sebelum konfirmasi, pemain melihat potret, avatar seluruh badan, nama dan usia, gender, profesi, spesialisasi, latar daerah, pendidikan, kepribadian, dan preferensi hubungan. Tersedia aksi **Ubah** dan **Konfirmasi Karakter**. Konfirmasi akhir harus eksplisit.
@@ -138,12 +177,12 @@ Sebelum konfirmasi, pemain melihat potret, avatar seluruh badan, nama dan usia, 
 ## 16. Pemetaan ke roadmap GDD §17
 | Bagian addendum | Tahap |
 |---|---|
-| Model data karakter, akun lokal, profil, slot simpanan | 1 |
-| Pemilihan profesi dan gender, identitas, penampilan, avatar placeholder, kepribadian, latar daerah, pendidikan, spesialisasi, preferensi hubungan, tinjauan dan konfirmasi | 2 |
+| Model data karakter, akun lokal, profil, slot simpanan, preferensi tema per profil | 1 |
+| Pemilihan profesi dan identitas gender, ekspresi gender awal, tema awal, identitas, penampilan, avatar placeholder, kepribadian, latar daerah, pendidikan, spesialisasi, preferensi hubungan, tinjauan dan konfirmasi | 2 |
 | Integrasi dengan Chapter 1 | 4–5 |
 | Hubungan yang dapat dimainkan | 7 |
+| Rute Cross-Expression dan aksen personal (addendum 04 §9–§10) | 7 |
 
 ## 17. Hal terbuka
-- **Alur awal vs Main Menu.** Alur di §2 (Welcome Screen → Akun Lokal → …) belum cocok dengan Main Menu Legal Noir yang sudah disetujui dan dikunci (saat ini: isi nama → mulai). Cara menggabungkannya perlu diputuskan sebelum Tahap 1–2.
-- **Preferensi hubungan vs orientasi seksual.** Addendum 04 menjadikan orientasi seksual atribut tersendiri; hubungannya dengan preferensi hubungan di §11 (satu atribut atau dua) belum diputuskan.
-- **Tempat memilih tema UI** (pembuat karakter, Pengaturan, atau keduanya) dan tema bawaan sebelum pembuat karakter ada belum diputuskan.
+- Tidak ada keputusan desain yang terbuka di addendum ini.
+- Ketidaksesuaian kode saat ini dengan addendum ini dicatat sebagai utang teknis TD-02 sampai TD-07 di GDD §15.

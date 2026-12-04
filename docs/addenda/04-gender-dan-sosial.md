@@ -1,22 +1,30 @@
 # Addendum 04 — Gender dan Dinamika Sosial
-**Bagian dari:** GDD v1.2 · **Tahap roadmap:** 7 (kehidupan pribadi); atribut disiapkan di model data Tahap 1
+**Bagian dari:** GDD v1.2 · **Tahap roadmap:** 1 (model data), 2 (identitas gender dan ekspresi awal di Character Creator), 7 (kehidupan pribadi dan Rute Cross-Expression)
 
 Penanda mengikuti GDD §22. **Semua klaim ⚖️ di dokumen ini berstatus perlu verifikasi** (lihat [../legal-research/README.md](../legal-research/README.md)).
 
-## 1. Tiga atribut terpisah
-| Atribut | Keterangan |
+## 1. Atribut dan data yang terpisah
+| Data | Keterangan |
 |---|---|
-| **Identitas Gender** | Menentukan rute naratif utama (Rute Laki-laki / Rute Perempuan, addendum 01 §1) |
-| **Ekspresi Gender** | Maskulin, Feminin, Androgini, Kustom / Campuran. **Opsional dan progresif**: dapat berubah selama permainan |
+| **Identitas Gender** | Menentukan rute naratif utama (Rute Laki-laki / Rute Perempuan, addendum 01 §1) dan tema UI awal (GDD §14) |
+| **Ekspresi Gender** | Maskulin, Feminin, Androgini, Kustom / Campuran. Nilai awal dipilih di Character Creator; **opsional dan progresif**: dapat berkembang dan berubah melalui keputusan pemain |
+| **Penampilan Aktual** | Penampilan, pakaian, dan konfigurasi avatar (addendum 01 §5, §6, §12) |
 | **Orientasi Seksual** | Terpisah dari identitas dan ekspresi |
+| **Preferensi Hubungan** | Pilihan jalur hubungan (addendum 01 §11) |
+| **Pengaturan Romance** | Aktif/nonaktif; pengaturan permainan, bukan identitas |
+| **Stat Feminisasi** | Perkembangan Rute Feminisasi (§9) |
+| **Stat Maskulinisasi** | Perkembangan Rute Maskulinisasi (§9) |
+| **Keraguan Karakter** | Keraguan karakter terhadap ekspresinya (§10) |
 
-Tema UI tidak terkunci pada atribut mana pun (GDD §14).
+Kesembilan data ini tidak digabung. Menonaktifkan romance tidak mengubah atribut identitas apa pun. **Feminisasi, Maskulinisasi, dan perkembangan ekspresi tidak otomatis mengubah identitas gender atau berarti transisi.**
+
+Tema UI awal mengikuti identitas gender (laki-laki → Biru Arsip, perempuan → Mawar Arsip; identitas lain → dipilih pemain, dengan Biru Arsip sebagai default sementara), tetapi hanya sebagai preferensi visual per profil yang dapat diganti kapan saja dan tidak pernah dikunci (GDD §14).
 
 ## 2. Konsep yang dibedakan
 | Konsep | Arti dalam game |
 |---|---|
 | Crossdressing | Ekspresi pakaian yang situasional (acara tertentu, ruang pribadi). Identitas tidak berubah |
-| Feminisasi / maskulinisasi | Perubahan ekspresi yang bertahap dan jangka panjang (penampilan, gaya, cara tampil di publik) |
+| Feminisasi / maskulinisasi | Perubahan ekspresi yang bertahap dan jangka panjang (penampilan, gaya, cara tampil di publik). Dimainkan sebagai Rute Cross-Expression (§9) |
 
 ## 3. Tantangan sosial yang kontekstual
 Game menggambarkan bias sosial dan institusional yang dapat dialami karakter secara berbeda. Tantangan dimodelkan **secara kontekstual**, bukan sebagai kerugian tetap untuk setiap individu.
@@ -72,4 +80,56 @@ Mengikuti GDD §21: Penerimaan di Tempat Kerja, Kepercayaan Diri, dan Hubungan K
 - Memulai dari satu arc pendek di Bab 2 atau 3, bukan rute penuh sejak Bab 1.
 - Peringatan konten dan opsi menonaktifkan rute ini di Pengaturan.
 - Apakah transisi identitas dimasukkan; jika ya, butuh riset dan pembaca sensitivitas tersendiri.
-- Pilihan identitas gender selain laki-laki dan perempuan, serta rute naratif yang dipakainya.
+- Pilihan identitas gender selain laki-laki dan perempuan, serta rute naratif yang dipakainya. (Tema UI awalnya sudah diputuskan: dipilih pemain, lihat §1.)
+
+## 9. Rute Cross-Expression
+Dua jalur perkembangan opsional: **Feminisasi** dan **Maskulinisasi**. Keduanya **tersedia untuk semua karakter**, tanpa pembatasan berdasarkan identitas gender.
+
+**Tahapan konseptual:**
+1. Ketertarikan.
+2. Keraguan.
+3. Eksplorasi berulang.
+4. Pengakuan personal dan unlock stat.
+5. Perkembangan ekspresi.
+
+**Aturan:**
+- Rute **tidak** terbuka hanya karena pemain memilih satu pakaian yang berbeda dari ekspresi biasanya.
+- Unlock cukup ketat: memerlukan **rangkaian pengalaman dan keputusan pemain**, bukan mekanik pengumpulan poin yang sederhana.
+- Rute bersifat opsional. Pemain boleh berhenti atau mengubah arah **tanpa kehilangan seluruh progres**.
+- Feminisasi dan Maskulinisasi tidak otomatis berarti perubahan identitas gender atau transisi.
+- Atribut Ekspresi Gender dapat berkembang dan berubah melalui keputusan pemain. Stat Feminisasi, stat Maskulinisasi, Ekspresi Gender, identitas gender, dan penampilan aktual tetap data terpisah (§1).
+- Ekspresi gender tidak pernah digambarkan sebagai sesuatu yang salah atau sebagai kekurangan karakter.
+- Tidak ada penalti kompetensi hukum. Rute ini tidak memengaruhi keabsahan bukti, mutu penalaran hukum, atau kemampuan profesional (GDD §21).
+- Reaksi NPC beragam dan kontekstual; selalu ada NPC suportif, netral, dan diskriminatif. Tidak ada stereotip bahwa seluruh masyarakat atau institusi Indonesia bersikap sama (§3).
+
+**UI personal (GDD §14):** UI memiliki dua lapisan terpisah, yaitu **tema dasar** (Biru Arsip atau Mawar Arsip) dan **aksen personal**.
+- Aksen personal (aksen warna, profil personal, elemen dekoratif) berkembang bertahap mengikuti ekspresi karakter.
+- Aksen personal tetap berkembang meskipun pemain memilih tema dasar secara manual.
+- Perkembangan aksen tidak memaksa pergantian tema dasar dan tidak mengunci pemain pada satu tema.
+- UI institusional, dokumen resmi, dan Main Menu Legal Noir tidak berubah.
+
+Angka threshold, durasi, dan formula belum ditetapkan dan memerlukan persetujuan.
+
+## 10. Sistem Keraguan
+- Keraguan berlangsung cukup lama, terutama pada awal rute.
+- Keraguan memiliki beberapa sumber: **pribadi, keluarga, pertemanan, tempat kerja, dan lingkungan sosial**.
+- Perkembangan ekspresi **tidak otomatis menghilangkan** seluruh keraguan.
+- Keraguan dapat meningkat kembali berdasarkan pengalaman.
+- Keraguan adalah bagian pengalaman karakter, bukan penilaian bahwa ekspresinya salah.
+
+**Keraguan dan Kepercayaan Diri adalah variabel terpisah.**
+- Kenaikan Kepercayaan Diri (statistik sosial, GDD §21) tidak otomatis mengurangi Keraguan.
+- Kepercayaan Diri membantu karakter menghadapi situasi, bukan menghapus tekanan sosial.
+
+Angka, durasi, dan formula belum ditetapkan dan memerlukan persetujuan.
+
+## 11. Roadmap dan hal terbuka Rute Cross-Expression
+| Tahap (GDD §17) | Isi |
+|---|---|
+| 1 | Model data karakter (termasuk data terpisah di §1) dan preferensi tema per profil |
+| 2 | Character Creator: identitas gender, ekspresi gender awal, avatar, tema awal |
+| 7 | Mekanik unlock Cross-Expression, stat Feminisasi dan Maskulinisasi, Keraguan, perkembangan aksen personal, reaksi NPC |
+
+Masih terbuka (memerlukan persetujuan):
+- Angka threshold, durasi, dan formula untuk tahapan rute, stat, dan Keraguan.
+- Aturan kapan dan bagaimana keputusan pemain mengubah nilai Ekspresi Gender.
