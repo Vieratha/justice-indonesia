@@ -8,15 +8,13 @@ import { Link } from '../components/Link'
 import { PrototypeTag } from '../components/PrototypeTag'
 import { StatTile } from '../components/StatTile'
 
-const RESOURCE_NOTE = 'Nilai sumber daya masih contoh. Sistem sumber daya dibangun pada Batch 9.'
+const RESOURCE_NOTE = 'Nilai sumber daya masih contoh. Sistem sumber daya dibangun pada Tahap 5.'
 
 function resourceList(r: Resources): { icon: IconName; label: string; value: string }[] {
   return [
     { icon: 'energy', label: 'Energi', value: `${r.energy}/${r.energyMax}` },
     { icon: 'budget', label: 'Anggaran', value: formatRupiah(r.budget) },
     { icon: 'time', label: 'Waktu', value: `Hari ${r.day}/${r.dayMax}` },
-    { icon: 'reputation', label: 'Reputasi', value: String(r.reputation) },
-    { icon: 'integrity', label: 'Integritas', value: String(r.integrity) },
   ]
 }
 

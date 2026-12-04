@@ -7,11 +7,17 @@ import { ToastProvider } from './ui/components/Toast'
 import { useToast } from './ui/components/toastContext'
 import { AppShell } from './ui/layout/AppShell'
 import { navigate, useRoute, type Route } from './ui/router'
+import { CareerProfile } from './ui/screens/CareerProfile'
 import { CaseWorkspace } from './ui/screens/CaseWorkspace'
+import { ChapterOverview } from './ui/screens/ChapterOverview'
+import { Office } from './ui/screens/Office'
 import { CharacterCreator, type CreatorResult } from './ui/screens/CharacterCreator'
 import { ComponentCatalog } from './ui/screens/ComponentCatalog'
 import { MainMenu } from './ui/screens/MainMenu'
-import { NotFound, Placeholder } from './ui/screens/Placeholder'
+import { Archive } from './ui/screens/Archive'
+import { ChapterEnd } from './ui/screens/ChapterEnd'
+import { Notifications } from './ui/screens/Notifications'
+import { NotFound } from './ui/screens/NotFound'
 import { ContinueScreen, SaveScreen } from './ui/screens/SaveSlots'
 import { Settings } from './ui/screens/Settings'
 import { applyTheme, DEFAULT_THEME, type ThemeId } from './ui/theme'
@@ -23,15 +29,20 @@ type Session = { profile: CharacterProfile; chapter: number }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-function Screen({ route, session, onThemeChange }: { route: Route; session: Session; onThemeChange: (t: ThemeId) => void }) {
+function Screen({ route, session, rank, office, onThemeChange }: { route: Route; session: Session; rank: string; office: string; onThemeChange: (t: ThemeId) => void }) {
   switch (route.name) {
-    case 'case': return <CaseWorkspace id={route.id} tab={route.tab} />
+    case 'office': return <Office profile={session.profile} />
+    case 'chapter': return <ChapterOverview />
+    case 'career': return <CareerProfile profile={session.profile} rank={rank} office={office} />
+    case 'case': return <CaseWorkspace id={route.id} tab={route.tab} profession={session.profile.character.profession} />
+    case 'archive': return <Archive />
     case 'dev-components': return <ComponentCatalog />
     case 'not-found': return <NotFound path={route.path} />
     case 'settings': return <Settings theme={session.profile.preferences.theme} onThemeChange={onThemeChange} />
     case 'saves': return <SaveScreen profile={session.profile} chapter={session.chapter} />
+    case 'notifications': return <Notifications />
+    case 'chapter-end': return <ChapterEnd />
     case 'menu': return null
-    default: return <Placeholder screen={route.name} />
   }
 }
 
@@ -132,6 +143,9 @@ function Game() {
   }
 
   const character = session.profile.character
+  const advokat = character.profession === 'advokat'
+  const office = advokat ? 'Kantor Advokat · Kota Adikara' : MOCK_PLAYER.office
+  const rank = advokat ? 'Advokat Junior' : MOCK_PLAYER.rank
   const changeTheme = (theme: ThemeId) => {
     try {
       setSession({ ...session, profile: updateProfile(session.profile, { preferences: { theme, themeChosen: true } }) })
@@ -145,10 +159,10 @@ function Game() {
       route={route}
       title={`${professionLabel(character.profession)} ${profileName(session.profile)}`}
       portrait={<Avatar appearance={character.appearance} outfit={OUTFITS.find((o) => o.id === character.clothing.kantor)!} view="portrait" label={`Potret ${profileName(session.profile)}`} className="h-full w-full" />}
-      office={character.profession === 'advokat' ? 'Kantor Advokat · Kota Adikara' : MOCK_PLAYER.office}
-      rank={character.profession === 'advokat' ? 'Advokat Junior' : MOCK_PLAYER.rank}
+      office={office}
+      rank={rank}
       chapter={session.chapter} resources={MOCK_PLAYER.resources} onSave={() => navigate('/saves')}>
-      <Screen route={route} session={session} onThemeChange={changeTheme} />
+      <Screen route={route} session={session} rank={rank} office={office} onThemeChange={changeTheme} />
     </AppShell>
   )
 }

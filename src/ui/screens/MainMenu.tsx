@@ -122,8 +122,8 @@ export function MainMenu({ onNewGame, onContinue }: { onNewGame: (name: string) 
       <Modal open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Pengaturan" footer={<Button onClick={() => setSettingsOpen(false)}>Tutup</Button>}>
         <div className="space-y-3 text-sm text-ink">
           <PrototypeTag />
-          <p>Pengaturan permainan (ukuran teks, kecepatan teks, tingkat bantuan investigasi, dan pengelolaan data simpanan) dibangun pada Fase 5 Batch 2.</p>
-          <p className="text-ink-soft">Belum ada pengaturan yang dapat diubah saat ini.</p>
+          <p>Tema tampilan dapat diganti dari menu Pengaturan di dalam permainan, setelah memuat profil.</p>
+          <p className="text-ink-soft">Ukuran teks, kecepatan teks, dan tingkat bantuan investigasi belum aktif.</p>
         </div>
       </Modal>
     </main>

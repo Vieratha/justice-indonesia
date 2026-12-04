@@ -3,7 +3,14 @@ import { PrototypeTag } from '../components/PrototypeTag'
 import { PageHeader } from '../layout/PageHeader'
 import { THEMES, type ThemeId } from '../theme'
 
-// In-game settings. Only the theme works so far (stored in the character profile); the rest of the screen is built in Batch 2 Phase 5.
+// In-game settings. Only the theme is stored (in the character profile). The other rows are a UI prototype:
+// each needs a new profile preference, added with the system it controls.
+const PLANNED = [
+  { label: 'Bantuan investigasi', options: ['Standar', 'Tambahan'], note: 'Bantuan tidak memberi jawaban langsung (GDD §8).' },
+  { label: 'Ukuran teks', options: ['Normal', 'Besar'], note: 'Untuk keterbacaan dokumen dan transkrip.' },
+  { label: 'Audio', options: ['Mati'], note: 'Permainan belum memiliki audio.' },
+]
+
 export function Settings({ theme, onThemeChange: setTheme }: { theme: ThemeId; onThemeChange: (t: ThemeId) => void }) {
   return (
     <>
@@ -31,8 +38,20 @@ export function Settings({ theme, onThemeChange: setTheme }: { theme: ThemeId; o
             </div>
           </fieldset>
         </Card>
-        <Card title="Pengaturan lain" actions={<PrototypeTag />}>
-          <p className="text-sm text-ink-soft">Audio, teks, dan bantuan investigasi dibangun pada Fase 5 Batch 2.</p>
+        <Card title="Pengaturan lain" actions={<PrototypeTag note="Belum aktif" />}>
+          <ul className="divide-y divide-line text-sm">
+            {PLANNED.map((p) => (
+              <li key={p.label} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <span className="min-w-0">
+                  <span className="block text-ink">{p.label}</span>
+                  <span className="block text-xs text-ink-soft">{p.note}</span>
+                </span>
+                <select disabled aria-label={p.label} className="rounded border border-line bg-paper px-2 py-1.5 text-ink disabled:opacity-60">
+                  {p.options.map((o) => <option key={o}>{o}</option>)}
+                </select>
+              </li>
+            ))}
+          </ul>
         </Card>
       </div>
     </>

@@ -32,6 +32,9 @@ class FakeStorage {
 const store = new FakeStorage()
 Object.defineProperty(globalThis, 'localStorage', { value: store, configurable: true })
 const S = await import('./save.ts')
+const F = await import('../data/mock/caseFiles.ts')
+const K = await import('../data/mock/cases.ts')
+const H = await import('../data/mock/chapter.ts')
 
 const NS = 'justice-indonesia:'
 const legacy = (o: object) => JSON.stringify({ version: 1, playerName: 'Raka Pradipta', chapter: 1, savedAt: '2026-12-04T01:00:00.000Z', ...o })
@@ -214,6 +217,26 @@ check('draft: created from the Main Menu name, saved per step, confirmed explici
   assert.equal(S.listProfiles()[0].profile?.status, 'confirmed')
   assert.equal(S.profileName(done), 'Sekar Ayu Lestari')
   assert.throws(() => S.updateProfile(done, { character: { ...character, identity: { ...character.identity, firstName: ' ' } } }), S.SaveError)
+})
+
+check('mock case files are consistent', () => {
+  for (const c of K.CASE_INDEX) assert.ok(F.CASE_DETAILS[c.id], `detail for ${c.id}`)
+  const ids = new Set(F.EVIDENCE.map((e) => e.id))
+  assert.equal(ids.size, F.EVIDENCE.length, 'evidence ids unique')
+  for (const w of F.WITNESSES) for (const q of w.interview) {
+    if (q.contradicts) assert.equal(F.EVIDENCE.find((e) => e.id === q.contradicts)?.caseId, w.caseId, `${w.id} contradicts evidence of its own case`)
+  }
+  for (const r of F.REQUESTS) assert.ok(r.status !== 'selesai' || r.result, `${r.id} finished request has a result`)
+})
+
+check('chapter opens on the main case or on the 80% rule (GDD 3.4)', () => {
+  const ch = { number: 9, title: 't', synopsis: '', caseIds: [], mainCaseId: 'm' }
+  const mk = (id: string, status: 'resolved' | 'closed' | 'court') => ({ ...K.CASE_INDEX[0], id, status })
+  const five = (done: number, mainStatus: 'resolved' | 'court') => [mk('m', mainStatus), ...[1, 2, 3, 4].map((i) => mk(`s${i}`, i <= done ? 'closed' : 'court'))]
+  assert.equal(H.chapterProgress(ch, five(0, 'resolved')).open, true, 'A: main case alone')
+  assert.equal(H.chapterProgress(ch, five(3, 'court')).open, false, '3 of 5 is 60%')
+  assert.equal(H.chapterProgress(ch, five(4, 'court')).open, true, 'B: 4 of 5 is 80%')
+  assert.equal(H.casesNeeded(3), 3)
 })
 
 console.log(`\n${n} checks passed`)

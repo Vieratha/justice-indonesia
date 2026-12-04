@@ -77,10 +77,32 @@ export type Evidence = {
 export type EvidenceLinkType = 'supports' | 'contradicts' | 'corroborates' | 'weakens' | 'irrelevant'
 export type EvidenceLink = { from: string; to: string; type: EvidenceLinkType }
 
+// GDD §7.1 question bases.
+export type InterviewTopic = 'kronologi' | 'identitas' | 'hubungan' | 'pengetahuan' | 'konsistensi' | 'sumber' | 'konflik'
+/** One prepared question. `contradicts` names an evidence id the answer conflicts with (a lead, not a conclusion). */
+export type InterviewLine = { topic: InterviewTopic; question: string; answer: string; contradicts?: string }
+
 export type Witness = Person & {
   caseId: string
   role: 'saksi' | 'ahli' | 'korban' | 'tersangka'
   relationToSuspect?: string
+  interview: InterviewLine[]
+}
+
+// GDD §7.2: each request has a cost, a duration and its own possible results.
+export type InvestigationKind = 'dokumen' | 'transaksi' | 'forensik' | 'ahli' | 'cctv' | 'elektronik'
+export type InvestigationRequest = {
+  id: string
+  caseId: string
+  kind: InvestigationKind
+  title: string
+  detail: string
+  via: string
+  energy: number
+  budget: number
+  days: number
+  status: 'tersedia' | 'diproses' | 'selesai'
+  result?: string
 }
 
 export type Chapter = {
@@ -91,14 +113,32 @@ export type Chapter = {
   mainCaseId: string
 }
 
+export type AgendaItem = { id: string; time: string; title: string; detail: string; caseId?: string }
+
+// GDD §12: resources are energy, budget and time only.
 export type Resources = {
   energy: number
   energyMax: number
   budget: number
   day: number
   dayMax: number
-  reputation: number
-  integrity: number
+}
+
+/** GDD §21, first four (MVP 1). Scale 0–100. Never decides evidence validity or case outcomes. */
+export type SocialStats = {
+  reputasiProfesional: number
+  kepercayaanPublik: number
+  pengaruhSosial: number
+  integritas: number
+}
+
+/** GDD §12 legal competencies. Separate from social stats. */
+export type Competencies = {
+  legalKnowledge: number
+  investigation: number
+  analytical: number
+  advocacy: number
+  caseManagement: number
 }
 
 export type PlayerProfile = {
@@ -106,6 +146,10 @@ export type PlayerProfile = {
   rank: string
   office: string
   resources: Resources
+  social: SocialStats
+  competencies: Competencies
+  xp: number
+  xpNext: number
 }
 
 export type NotificationKind =

@@ -75,7 +75,7 @@ export function ComponentCatalog() {
             <StatTile icon="energy" label="Energi" value="72/100" />
             <StatTile icon="time" label="Waktu" value="Hari 3/30" compact />
           </div>
-          <div className="mt-4"><ProgressBar label="Penyelesaian bab" value={2} max={3} threshold={2.4} /></div>
+          <div className="mt-4"><ProgressBar label="Penyelesaian bab" value={2} max={3} threshold={80} /></div>
         </Card>
 
         <Card title="Memuat">

@@ -2,20 +2,23 @@ import { findCase } from '../../data/mock/cases'
 import { CaseStatusBadge } from '../components/Badge'
 import { EmptyState } from '../components/EmptyState'
 import { Link } from '../components/Link'
-import { PrototypeTag } from '../components/PrototypeTag'
+import { LINK_CLASS } from '../components/linkStyle'
 import { Tabs } from '../components/Tabs'
 import { PageHeader } from '../layout/PageHeader'
+import type { Profession } from '../../state/character'
+import { CaseFileTab, EvidenceBoardTab, InterviewTab, InvestigationTab } from './CaseTabs'
+import { CourtTab, IndictmentTab, VerdictTab } from './ProceedingsTabs'
 import { CASE_TABS, navigate, type CaseTab } from '../router'
 
-const TAB_PHASE: Record<CaseTab, number> = { berkas: 3, bukti: 3, saksi: 3, investigasi: 3, dakwaan: 4, sidang: 4, putusan: 4 }
+const PANELS = { berkas: CaseFileTab, bukti: EvidenceBoardTab, saksi: InterviewTab, investigasi: InvestigationTab, dakwaan: IndictmentTab, sidang: CourtTab, putusan: VerdictTab } as const
 
-// Case-level frame: header + horizontal tabs. Each tab panel becomes a real screen in Phases 3–4.
-export function CaseWorkspace({ id, tab }: { id: string; tab: CaseTab }) {
+// Case-level frame: header + horizontal tabs; each tab is its own panel (Phases 3–4).
+export function CaseWorkspace({ id, tab, profession }: { id: string; tab: CaseTab; profession: Profession }) {
   const c = findCase(id)
   if (!c) {
-    return <EmptyState icon="folder" title="Berkas perkara tidak ditemukan" message={`Tidak ada perkara dengan kode "${id}" di Kejaksaan Negeri Adikara.`} action={<Link to="/archive" className="font-medium text-brass-dark underline decoration-brass/50 underline-offset-2 hover:decoration-brass-dark">Buka Arsip Perkara</Link>} />
+    return <EmptyState icon="folder" title="Berkas perkara tidak ditemukan" message={`Tidak ada perkara dengan kode "${id}" di Kejaksaan Negeri Adikara.`} action={<Link to="/archive" className={LINK_CLASS}>Buka Arsip Perkara</Link>} />
   }
-  const label = CASE_TABS.find((t) => t.id === tab)!.label
+  const Panel = PANELS[tab]
 
   return (
     <>
@@ -26,12 +29,7 @@ export function CaseWorkspace({ id, tab }: { id: string; tab: CaseTab }) {
       />
       <Tabs tabs={CASE_TABS} active={tab} onChange={(t) => navigate(`/case/${encodeURIComponent(id)}/${t}`)} label="Bagian perkara" idPrefix="case-tab" />
       <div id="case-tab-panel" role="tabpanel" aria-labelledby={`case-tab-${tab}`} className="pt-6">
-        <EmptyState
-          icon="document"
-          title={label}
-          message={`Tampilan ${label} untuk perkara ini dibangun pada Fase ${TAB_PHASE[tab]} Batch 2.`}
-          action={<PrototypeTag />}
-        />
+        <Panel key={c.id} c={c} profession={profession} />
       </div>
     </>
   )
