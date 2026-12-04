@@ -1,37 +1,58 @@
 # JUSTICE: INDONESIA
-## Game Design Document — Version 1.1
+## Game Design Document — Version 1.2
 
-- **Genre:** Legal Investigation, Prosecutorial Simulation, Story-driven Strategy
+- **Genre:** Legal Investigation, Legal Career Simulation, Story-driven Strategy
 - **Platform:** Web Browser / Desktop
 - **Bahasa:** Bahasa Indonesia
 - **Setting:** Indonesia dengan institusi dan kota fiktif
-- **Career:** Prosecutor
-- **Visual:** Document-based
+- **Career:** Dua profesi yang dapat dimainkan: Jaksa dan Advokat (Pengacara)
+- **Visual:** Document-based; karakter 2D anime modern berlapis
 - **Game Mode:** Single-player
 - **Difficulty:** Dynamic Semi-Realistic
-- **Development Status:** Pre-production / GDD v1.1
+- **Development Status:** Pre-production / GDD v1.2
+
+> **Acuan historis.** GDD v1.1 disimpan utuh di [archive/GDD-v1.1.md](archive/GDD-v1.1.md) dan tidak diubah.
+> Penomoran §1–§19 sama dengan v1.1 supaya rujukan yang sudah ada (termasuk di kode) tetap valid. Bagian baru dimulai dari §20.
+
+### Riwayat Perubahan v1.1 → v1.2
+| Bagian | Perubahan |
+|---|---|
+| Header, §1 | Dua profesi yang dapat dimainkan: Jaksa dan Advokat. Pilar ke-8: Inti Hukum Dulu |
+| §2.2 | Hakim, hakim agung, dan hakim MK ditegaskan sebagai NPC atau posisi institusi saja |
+| §4 | Loop inti v1.1 ditandai sebagai loop Jaksa; loop Advokat dirancang pada Tahap 6 |
+| §12 | Atribut dipisah menjadi Kompetensi Hukum dan Statistik Sosial; Sumber Daya tinggal Energi, Anggaran, Waktu |
+| §14 | Identitas visual yang sudah disetujui: Main Menu Legal Noir dan dua tema in-game (Biru Arsip, Mawar Arsip) |
+| §15 | Modul baru: Profil Karakter, Statistik Sosial, LegalRule Registry, modul ekspansi |
+| §16 | MVP dipecah menjadi MVP 1 (Prosecutor Vertical Slice) dan MVP 2 (Full Legal Career Simulation) |
+| §17 | Roadmap Tahap 0–11, dipetakan ke Batch v1.1 |
+| §18, §19 | Aturan QA dan kriteria keberhasilan disesuaikan |
+| §20–§22 | Baru: Arsitektur Berlapis, Statistik Sosial, Penanda dan Dokumen Pendukung |
 
 ## 1. GAME OVERVIEW
 
 ### 1.1 High Concept
-JUSTICE: INDONESIA adalah game simulasi profesi jaksa yang menggabungkan investigasi hukum, analisis bukti, pengambilan keputusan, penuntutan, dan perkembangan cerita berbasis chapter.
+JUSTICE: INDONESIA adalah game simulasi profesi hukum yang menggabungkan investigasi hukum, analisis bukti, pengambilan keputusan, persidangan, dan perkembangan cerita berbasis chapter.
 
-Pemain berperan sebagai seorang jaksa yang memiliki identitas dan perkembangan karakter sendiri. Namun, seluruh keputusan dalam menangani perkara berada di tangan pemain.
+Pemain memilih satu dari dua profesi, **Jaksa** atau **Advokat**, lalu berperan sebagai karakter yang dibuatnya sendiri dengan identitas dan perkembangan karakter sendiri. Seluruh keputusan dalam menangani perkara tetap berada di tangan pemain.
 
-Pemain tidak sekadar mengikuti cerita, tetapi secara aktif menentukan bagaimana perkara ditangani, bukti diperiksa, saksi diwawancarai, dan keputusan penuntutan diambil.
+Pemain tidak sekadar mengikuti cerita, tetapi secara aktif menentukan bagaimana perkara ditangani, bukti diperiksa, saksi diwawancarai, dan keputusan hukum diambil.
+
+Kehidupan pribadi, peluang politik nasional, dan sistem konstitusional adalah lapisan lanjutan di atas inti hukum (lihat §20). Lapisan itu tidak menggantikan inti hukum.
 
 ### 1.2 Core Experience
-- Menjalankan profesi jaksa.
+- Menjalankan profesi jaksa atau advokat.
 - Mengelola beberapa perkara secara bersamaan.
 - Menganalisis dokumen dan bukti.
 - Melakukan wawancara dan pemeriksaan.
 - Mengidentifikasi kontradiksi.
 - Meminta kelengkapan berkas.
-- Menentukan kelayakan penuntutan.
-- Menyusun dakwaan.
+- Menentukan kelayakan penuntutan (Jaksa).
+- Menyusun dakwaan (Jaksa).
 - Menghadapi persidangan.
 - Mengembangkan karier.
 - Mengikuti cerita utama yang berkelanjutan.
+
+Pengalaman inti Advokat dijabarkan di [addenda/02-karier-dan-politik.md](addenda/02-karier-dan-politik.md).
 
 ### 1.3 Design Pillars
 1. Evidence Over Assumption.
@@ -41,6 +62,7 @@ Pemain tidak sekadar mengikuti cerita, tetapi secara aktif menentukan bagaimana 
 5. Meaningful Consequences.
 6. Story-driven Progression.
 7. Multiple Case Outcomes.
+8. Legal Core First: simulasi karier hukum adalah pengalaman utama; politik dan konstitusi adalah ekspansi lanjutan.
 
 ## 2. PLAYER CHARACTER & WORLD
 
@@ -52,18 +74,18 @@ Institusi:
 - Kepolisian Resor Adikara.
 - Pengadilan Negeri Adikara.
 - Laboratorium Forensik.
+- Firma hukum fiktif (tempat awal Advokat).
 - Institusi pendukung lainnya.
 
 ### 2.2 Character System
-Pemain memiliki karakter utama dengan:
+Pemain membuat karakter utamanya sendiri (lihat [addenda/01-karakter-dan-identitas.md](addenda/01-karakter-dan-identitas.md)). Karakter memiliki:
 - Nama.
-- Jabatan.
+- Profesi (Jaksa atau Advokat) dan jabatan.
 - Riwayat pendidikan.
 - Riwayat pekerjaan.
 - Pengalaman.
-- Reputasi.
-- Integritas.
-- Kemampuan profesional.
+- Kompetensi hukum (§12).
+- Statistik sosial, termasuk Reputasi Profesional dan Integritas (§21).
 
 Karakter pendukung:
 - Kepala Kejaksaan Negeri.
@@ -77,6 +99,8 @@ Karakter pendukung:
 - Saksi dan ahli.
 
 Karakter pendukung memiliki kepribadian, kemampuan, hubungan profesional, serta perkembangan cerita.
+
+**Hakim, hakim agung, dan hakim Mahkamah Konstitusi adalah NPC atau posisi institusi saja.** Mereka bukan profesi awal dan bukan jalur karier pemain.
 
 ### 2.3 Hybrid Perspective
 Game menggabungkan dua pendekatan:
@@ -159,6 +183,8 @@ Side Cases yang ditinggalkan tetap tercatat dalam arsip. Konsekuensi dapat menca
 Tidak semua perkara yang belum selesai harus menyebabkan kegagalan permainan.
 
 ## 4. CORE GAMEPLAY LOOP
+Loop berikut adalah loop inti **Jaksa**. Loop **Advokat** dirancang pada Tahap 6 (§17) dan harus berbeda, bukan loop yang sama dengan label lain (lihat addendum 02).
+
 1. Chapter Introduction.
 2. Office Briefing.
 3. Case Assignment.
@@ -352,7 +378,9 @@ Pemain dapat:
 - Menanggapi keberatan.
 - Memperkuat argumentasi.
 
-Penilaian meliputi kualitas argumentasi, relevansi bukti, kepatuhan prosedur, objektivitas, dan integritas.
+Penilaian meliputi kualitas argumentasi, relevansi bukti, kepatuhan prosedur, objektivitas, dan perilaku profesional.
+
+*Perilaku profesional* adalah etika tindakan karakter yang dipilih pemain dalam perkara dan persidangan. Penilaian ini boleh menjadi bagian evaluasi tindakan pemain. *Perilaku profesional* berbeda dengan statistik sosial **Integritas** (§21): statistik Integritas tidak boleh langsung memengaruhi keabsahan bukti, mutu penalaran hukum, atau hasil objektif perkara.
 
 ## 11. CASE CONTENT SYSTEM
 
@@ -365,6 +393,8 @@ Game menggunakan pendekatan hybrid:
 Mayoritas kasus menggunakan konteks Indonesia. Identitas karakter, organisasi, dan tempat dapat difiksikan.
 
 Kasus yang terinspirasi peristiwa nyata harus diteliti, dibedakan antara fakta dan interpretasi, serta tidak menciptakan tuduhan baru terhadap individu nyata.
+
+Seluruh konten perkara dan narasi harus orisinal. Chapter 1 menggunakan perkara orisinal: penipuan (Main Case), penggelapan, dan pemalsuan dokumen (Side Cases).
 
 ### 11.2 Case Categories
 - Penipuan.
@@ -395,25 +425,28 @@ Hasil ditentukan oleh fakta, hukum, prosedur, dan penilaian pengadilan.
 
 ## 12. CAREER & PROGRESSION SYSTEM
 
-**Attributes**
+**Kompetensi Hukum (Legal Competencies)**
 - Legal Knowledge.
 - Investigation Skill.
 - Analytical Reasoning.
 - Courtroom Advocacy.
 - Case Management.
-- Integrity.
-- Reputation.
+
+**Statistik Sosial.** *Reputation* dan *Integrity* dari v1.1 pindah ke sistem Statistik Sosial (§21) sebagai Reputasi Profesional dan Integritas, sehingga tidak ada dua angka untuk hal yang sama. Statistik sosial terpisah dari kompetensi hukum.
 
 **Resources**
 - Energy.
 - Budget.
 - Time.
-- Reputation.
-- Integrity.
 
 **Career Development**
 
 Pemain mengalami perkembangan jabatan, pengalaman, hubungan profesional, dan kompleksitas perkara.
+
+Progresi terbagi menjadi tiga tingkat yang terpisah (lihat §20.3 dan addendum 02):
+1. Progresi profesional.
+2. Pengangkatan pimpinan institusi.
+3. Peluang politik nasional.
 
 Jenjang dalam game merupakan representasi fiktif perkembangan karier, bukan pemetaan resmi jabatan ASN atau Kejaksaan.
 
@@ -431,6 +464,8 @@ Elemen:
 
 Pilihan pemain dapat memengaruhi hubungan karakter dan perkembangan cerita. Namun, cerita tidak boleh memaksa hasil perkara tertentu ketika keputusan pemain secara hukum menghasilkan hasil yang berbeda.
 
+Kehidupan pribadi, hubungan, dan dinamika gender dan sosial dijabarkan di addendum 01 dan 04.
+
 ## 14. VISUAL & USER INTERFACE
 
 **Visual Direction**
@@ -445,6 +480,10 @@ Inspirasi:
 - Papan bukti.
 - Stempel institusi.
 - Arsip kantor.
+
+Dokumen, lambang, dan kop surat dalam game bersifat fiktif. Tidak menggunakan logo atau segel pemerintah yang nyata.
+
+Karakter menggunakan gaya **2D anime modern** dengan avatar berlapis (lihat addendum 01).
 
 **Main Screens**
 1. Main Menu.
@@ -462,14 +501,39 @@ Inspirasi:
 13. Career Profile.
 14. Case Archive.
 
+Main Menu Legal Noir yang sudah disetujui dipertahankan dan tidak dirombak. Welcome, akun lokal, dan Character Creator adalah **onboarding setelah pemain memilih Permainan Baru** di Main Menu (dijabarkan di addendum 01).
+
 **Design Language**
 
-Colors:
-- Dark Navy.
-- Charcoal.
-- Warm Beige.
-- Muted Gold.
-- Paper White.
+*Main Menu — Legal Noir (disetujui).*
+
+| Peran | Warna |
+|---|---|
+| Charcoal | #292923 |
+| Olive | #41443A |
+| Warm Beige | #E3D9C7 |
+| Paper | #F4EFE4 |
+| Brass (aksen) | #9C7948 |
+| Burgundy | #784440 |
+
+*In-game UI — dua tema yang disetujui.* Tema **tidak ditentukan atau dikunci berdasarkan gender karakter**.
+- Tema bawaan: **Biru Arsip**.
+- Tema dapat diganti melalui Pengaturan sejak awal permainan.
+- Ketika Character Creator tersedia, pemain juga dapat memilih tema di sana.
+
+| Elemen | Biru Arsip | Mawar Arsip |
+|---|---|---|
+| Top bar | #3F4A5C | #5C4450 |
+| Sidebar | #C9D3E0 | #E6CDD6 |
+| Item aktif | #E1E8F1 | #F2E2E8 |
+| Ruang kerja | #E8EDF3 | #F4E9EC |
+| Kertas / panel | #F6F8FB | #FCF6F8 |
+| Garis | #CFD8E3 | #E8D6DC |
+| Teks | #1F2733 | #33242A |
+| Teks sekunder | #4D5869 | #6B4F5A |
+| Tombol utama | #9FB3CF | #DBAEBD |
+
+Setiap pasangan teks dan latar harus memenuhi kontras WCAG AA (≥ 4,5:1 untuk teks biasa).
 
 Typography:
 - Serif untuk judul dan dokumen.
@@ -486,9 +550,12 @@ Typography:
 - IndexedDB untuk data lokal kompleks.
 - Supabase sebagai opsi cloud save.
 
+Akun lokal tidak boleh ditampilkan sebagai autentikasi cloud.
+
 **Architecture Modules**
 - UI Layer.
 - Game State Layer.
+- Account & Character Profile System.
 - Chapter Engine.
 - Case Engine.
 - Evidence Engine.
@@ -498,17 +565,36 @@ Typography:
 - Legal Reasoning Engine.
 - Courtroom Engine.
 - Progression Engine.
+- Social Stats System.
+- LegalRule Registry.
 - Save/Load System.
+
+Modul ekspansi (setelah MVP 2): Opportunity Engine, Political Engine, Constitutional Engine (lihat §20).
 
 **Data-driven Design**
 
 Konten kasus dan chapter disimpan sebagai data terstruktur. Penambahan kasus baru tidak boleh mengharuskan perubahan besar pada core engine.
 
+Data karakter (CharacterProfile) terpisah dari data progres permainan (SaveGame), untuk mendukung banyak profil dan slot simpanan.
+
+Aturan hukum (syarat, ambang batas, larangan) disimpan sebagai data di LegalRule Registry, masing-masing dengan sumber, pasal, dan status verifikasi (§22).
+
+**Utang Teknis yang Diketahui**
+
+| ID | Ketidaksesuaian | Acuan GDD |
+|---|---|---|
+| TD-01 | Tipe `Resources` di kode (`src/types/game.ts`) dan top bar masih memuat Reputasi dan Integritas sebagai sumber daya. Menurut GDD, sumber daya hanya Energi, Anggaran, dan Waktu; Reputasi Profesional dan Integritas adalah Statistik Sosial | §12, §21 |
+
+Utang teknis diselesaikan dalam tahap implementasi yang disetujui terpisah, bukan saat pembaruan dokumentasi.
+
 ## 16. MVP — MINIMUM VIABLE PRODUCT
-Target awal:
+
+### 16.1 MVP 1 — Prosecutor Vertical Slice
+Target (Tahap 0–5, §17):
 - 1 kota fiktif.
 - 1 kantor kejaksaan.
-- 1 karakter utama.
+- Akun lokal dan profil karakter.
+- 1 karakter utama yang dibuat pemain.
 - 1 chapter.
 - 1 Main Case.
 - 2 Side Cases.
@@ -522,12 +608,36 @@ Target awal:
 - Prosecutorial Decision.
 - Basic Courtroom.
 - Career Dashboard.
-- Chapter Completion.
+- Chapter Completion (termasuk aturan 80%).
+- Empat statistik sosial awal (§21).
 - Save/Load.
 
-MVP dinyatakan berhasil apabila pemain dapat menyelesaikan ketiga perkara dan membuka chapter berikutnya tanpa error yang menghalangi progres.
+MVP 1 dinyatakan berhasil apabila pemain Jaksa dapat menyelesaikan ketiga perkara dan membuka chapter berikutnya tanpa error yang menghalangi progres.
+
+### 16.2 MVP 2 — Full Legal Career Simulation
+MVP 1 ditambah gameplay **Advokat** yang dapat dimainkan dan berbeda dari gameplay Jaksa (Tahap 6, §17).
+
+Game **tidak boleh dianggap lengkap** sebagai simulasi hukum dua profesi sebelum Jaksa dan Advokat sama-sama dapat dimainkan dengan gameplay yang berbeda.
 
 ## 17. DEVELOPMENT ROADMAP
+
+| Tahap | Isi | Batch v1.1 | Milestone |
+|---|---|---|---|
+| 0 | Batch 2 Phase 1: tema Biru Arsip dan Mawar Arsip, lalu commit | Batch 2 | |
+| 1 | Model data karakter, profil lokal, banyak slot simpanan | — | |
+| 2 | Pembuat karakter: profesi, gender, identitas, penampilan (avatar berlapis placeholder) | — | |
+| 3 | Batch 2 Phase 2–6: seluruh UI permainan dengan data contoh | Batch 2 | |
+| 4 | Perkara, bukti, investigasi, wawancara, dakwaan, persidangan untuk Jaksa | Batch 3–7 | |
+| 5 | Cerita Bab 1, aturan 80%, empat statistik sosial awal, sumber daya | Batch 8–9 | **MVP 1** |
+| 6 | Gameplay Advokat | — | **MVP 2** |
+| 7 | Kehidupan pribadi: NPC, hubungan, tiga statistik sosial berikutnya, ekspresi gender, arc hak pribadi | — | |
+| 8 | Progresi profesional, lalu pengangkatan pimpinan institusi (Jaksa Agung) | — | |
+| 9 | Ekspansi: peluang Menteri dan DPR, partai fiktif, pemilu, Modal Politik | — | |
+| 10 | Ekspansi: sistem konstitusional (legislasi, uji materi di MK, Pasal 37) | — | |
+| 11 | Ekspansi: rute Presiden | — | Endgame |
+| Paralel | Riset hukum per tahap, diverifikasi sebelum implementasi | — | |
+
+Batch v1.1 sebagai acuan:
 - Batch 1 — Project Foundation.
 - Batch 2 — Office & Career Dashboard.
 - Batch 3 — Chapter & Case Management.
@@ -540,7 +650,22 @@ MVP dinyatakan berhasil apabila pemain dapat menyelesaikan ketiga perkara dan me
 - Batch 10 — Case Content Expansion.
 - Batch 11 — Testing, Balancing & Release.
 
-Setiap batch harus memiliki target, implementasi, pengujian, dan dokumentasi.
+**Pemetaan Batch v1.1 → Tahap**
+
+| Batch v1.1 | Tahap |
+|---|---|
+| Batch 1 — Project Foundation | Selesai sebelum Tahap 0 |
+| Batch 2 — Office & Career Dashboard | Tahap 0 (Phase 1) dan Tahap 3 (Phase 2–6) |
+| Batch 3–7 | Tahap 4 |
+| Batch 8–9 | Tahap 5 |
+| Batch 10 — Case Content Expansion | Belum dipetakan |
+| Batch 11 — Testing, Balancing & Release | Belum dipetakan |
+
+Tahap 1, 2, dan 6–11 tidak memiliki padanan Batch di v1.1.
+
+**Urutan ekspansi:** sistem konstitusional (Tahap 10) adalah ekspansi lanjutan dan dikerjakan **sebelum** rute Presiden (Tahap 11). Rute Presiden berada setelahnya sebagai endgame.
+
+Setiap tahap harus memiliki target, implementasi, pengujian, dan dokumentasi. Setiap tahap dan setiap commit disetujui secara terpisah.
 
 ## 18. QUALITY ASSURANCE
 - Tidak ada keputusan yang hanya bergantung pada satu skor.
@@ -553,9 +678,13 @@ Setiap batch harus memiliki target, implementasi, pengujian, dan dokumentasi.
 - Semua progres harus tersimpan.
 - Peraturan dan prosedur hukum harus dapat diperbarui.
 - Kasus harus konsisten secara kronologis dan logis.
+- Statistik sosial tidak pernah secara langsung menentukan keabsahan bukti, kualitas penalaran hukum, atau hasil objektif perkara.
+- Gender, ekspresi gender, orientasi, penampilan, kepribadian, dan latar daerah tidak menentukan kompetensi profesional.
+- Setiap klaim hukum memiliki status verifikasi; klaim berstatus "perlu verifikasi" tidak boleh diimplementasikan.
+- Aturan permainan yang fiktif dinyatakan dengan jelas dan tidak disajikan sebagai hukum.
 
 ## 19. SUCCESS CRITERIA
-JUSTICE: INDONESIA dinyatakan berhasil pada tahap MVP jika:
+JUSTICE: INDONESIA dinyatakan berhasil pada tahap **MVP 1** jika:
 1. Memiliki struktur cerita chapter.
 2. Memiliki Main Case dan Side Cases.
 3. Chapter dapat berkembang melalui aturan progres.
@@ -567,4 +696,98 @@ JUSTICE: INDONESIA dinyatakan berhasil pada tahap MVP jika:
 9. Sistem hukum memiliki landasan yang dapat diverifikasi.
 10. Seluruh progres dapat disimpan dan dilanjutkan.
 
-*END OF GDD VERSION 1.1*
+Pada tahap **MVP 2**, ditambah:
+
+11. Jaksa dan Advokat sama-sama dapat dimainkan dengan tanggung jawab, terminologi, NPC, dan progresi yang berbeda.
+
+## 20. LAYERED ARCHITECTURE
+
+### 20.1 Lapisan
+```
+LAPISAN 0  Akun & Profil Lokal ──► CharacterProfile (terpisah dari SaveGame)
+LAPISAN 1  INTI HUKUM (§3–§11)
+           Chapter · Main Case · Side Cases · aturan 80% · Investigative Discovery
+           Case / Evidence / Interview / Investigation / Courtroom Engine
+           Karier Jaksa ║ Karier Advokat   (gameplay berbeda, sistem bersama)
+LAPISAN 2  KEHIDUPAN
+           Statistik Sosial · NPC & Hubungan · Identitas & Ekspresi Gender · Arc Hak Pribadi
+LAPISAN 3  PELUANG NASIONAL (ekspansi)
+           Opportunity Engine ──► Menteri (diangkat) · DPR (dipilih)
+           Political Engine (partai fiktif, koalisi, pemilu) · Constitutional Engine
+LAPISAN 4  ENDGAME  Rute Presiden
+LINTAS     LegalRule Registry: setiap aturan punya sumber, pasal, dan status verifikasi
+```
+
+### 20.2 Profesi
+Tepat dua profesi yang dapat dimainkan: **Jaksa** dan **Advokat**. Keduanya dapat berbagi data perkara dan sistem hukum tertentu, tetapi tidak boleh direduksi menjadi gameplay yang sama dengan label berbeda.
+
+Jabatan politik dan pemerintahan bukan profesi awal. Hakim, hakim agung, dan hakim MK adalah NPC atau posisi institusi saja.
+
+### 20.3 Tiga tingkat progresi
+| Tingkat | Isi | Mekanisme |
+|---|---|---|
+| 1. Progresi profesional | Jenjang Jaksa; jenjang Advokat | Pengalaman, prestasi perkara, reputasi |
+| 2. Pengangkatan pimpinan institusi | Jaksa Agung; untuk Advokat: pimpinan organisasi profesi atau pakar hukum nasional 🎮 | Mekanisme pengangkatan tersendiri, bukan promosi otomatis |
+| 3. Peluang politik nasional | Menteri (diangkat Presiden ⚖️); anggota DPR (lewat pemilu ⚖️); rute Presiden (endgame) | Muncul dari riwayat karier; pemain boleh menolak |
+
+**Jaksa Agung bukan promosi otomatis dari Kajati.** Rinciannya, termasuk aturan perpindahan antar tingkat, ada di addendum 02.
+
+### 20.4 Rute Presiden
+Syarat masuk adalah **aturan permainan 🎮**: karakter harus pernah menjabat **anggota DPR atau Menteri**. Ini bukan syarat konstitusi, dan game harus menyatakannya dengan jelas. Syarat hukum yang sebenarnya ⚖️ dicatat terpisah di addendum 02.
+
+## 21. SOCIAL STATISTICS
+Statistik sosial terpisah dari kompetensi hukum (§12). Skala 0–100.
+
+| Statistik | Diperkenalkan |
+|---|---|
+| Reputasi Profesional | Versi awal (MVP 1) |
+| Kepercayaan Publik | Versi awal (MVP 1) |
+| Pengaruh Sosial | Versi awal (MVP 1) |
+| Integritas | Versi awal (MVP 1) |
+| Hubungan Keluarga | Tahap 7 (kehidupan pribadi) |
+| Kepercayaan Diri | Tahap 7 (kehidupan pribadi) |
+| Penerimaan di Tempat Kerja | Tahap 7 (kehidupan pribadi) |
+| Modal Politik | Tahap 9 (ekspansi politik) |
+
+**Integritas** menggabungkan *Integrity* (v1.1 §12) dan "Integritas Institusional" dari usulan ekspansi menjadi satu angka. **Reputasi Profesional** menggantikan *Reputation* (v1.1 §12).
+
+| Statistik | Arti | Naik/turun karena (rancangan awal) |
+|---|---|---|
+| Reputasi Profesional | Penilaian kalangan hukum | Kualitas penanganan perkara, etika |
+| Kepercayaan Publik | Citra di masyarakat | Perkara yang disorot media, transparansi |
+| Pengaruh Sosial | Jaringan dan daya ajak | Relasi, organisasi |
+| Integritas | Rekam jejak etika | Gratifikasi ditolak atau diterima, kepatuhan prosedur |
+| Hubungan Keluarga | Kondisi keluarga | Peristiwa pribadi, pilihan hidup |
+| Kepercayaan Diri | Ketahanan pribadi | Kemenangan kecil, dukungan, tekanan |
+| Penerimaan di Tempat Kerja | Sikap rekan dan atasan | Kerja sama, konflik, sikap NPC |
+| Modal Politik | Dukungan elite dan partai | Relasi partai, keberpihakan |
+
+**Aturan tetap:**
+- Statistik sosial **tidak pernah secara langsung menentukan** keabsahan bukti, kualitas penalaran hukum, atau hasil objektif perkara.
+- Statistik sosial memengaruhi akses, sikap NPC, dan peluang yang muncul.
+- Statistik **Integritas** berbeda dengan penilaian *perilaku profesional* atas tindakan pemain (§10). Tindakan pemain dapat mengubah statistik Integritas, tetapi statistik itu sendiri tidak menentukan hasil perkara.
+- Angka, pemicu, dan penyeimbangan detail ditetapkan saat implementasi tahap terkait.
+
+## 22. MARKERS & SUPPORTING DOCUMENTS
+
+### 22.1 Penanda
+- ⚖️ **Hukum.** Klaim tentang hukum Indonesia. Wajib diverifikasi ke sumber hukum primer terkini sebelum implementasi, dan dicatat di `legal-research/`.
+- 🎮 **Aturan game.** Mekanisme fiktif. Bukan klaim hukum.
+
+### 22.2 Dokumen pendukung
+| Dokumen | Isi |
+|---|---|
+| [addenda/01-karakter-dan-identitas.md](addenda/01-karakter-dan-identitas.md) | Akun lokal, profil, pembuat karakter, avatar 2D berlapis, model data |
+| [addenda/02-karier-dan-politik.md](addenda/02-karier-dan-politik.md) | Progresi Jaksa dan Advokat, Jaksa Agung, Menteri, DPR, rute Presiden |
+| [addenda/03-sistem-konstitusional.md](addenda/03-sistem-konstitusional.md) | Legislasi, uji materi, Pasal 37 UUD 1945 (ekspansi) |
+| [addenda/04-gender-dan-sosial.md](addenda/04-gender-dan-sosial.md) | Identitas, ekspresi, orientasi; tantangan sosial kontekstual; arc hak pribadi |
+| [legal-research/README.md](legal-research/README.md) | Format catatan riset hukum, status verifikasi, daftar klaim |
+| [archive/GDD-v1.1.md](archive/GDD-v1.1.md) | GDD v1.1, acuan historis |
+
+### 22.3 Prioritas dokumen
+- **GDD** adalah acuan untuk prinsip dan mekanisme inti.
+- **Addendum** adalah acuan untuk detail khusus sesuai ruang lingkupnya masing-masing.
+- **Konflik langsung** antara GDD dan addendum tidak diselesaikan secara otomatis. Konflik harus dilaporkan dan menunggu persetujuan.
+- Klaim hukum dirujuk dengan ID tetap `LR-###` dari [legal-research/README.md](legal-research/README.md).
+
+*END OF GDD VERSION 1.2*
