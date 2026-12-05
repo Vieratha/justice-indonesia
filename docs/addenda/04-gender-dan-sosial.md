@@ -7,7 +7,7 @@ Penanda mengikuti GDD §22. **Semua klaim ⚖️ di dokumen ini berstatus perlu 
 | Data | Keterangan |
 |---|---|
 | **Identitas Gender** | Menentukan rute naratif utama (Rute Laki-laki / Rute Perempuan, addendum 01 §1) dan tema UI awal (GDD §14) |
-| **Ekspresi Gender** | Maskulin, Feminin, Androgini, Kustom / Campuran. Nilai awal dipilih di Character Creator; **opsional dan progresif**: dapat berkembang dan berubah melalui keputusan pemain |
+| **Ekspresi Gender** | Maskulin, Feminin, Androgini, Kustom / Campuran. Tidak dipilih di Character Creator; nilai awal netral (belum ditentukan); **opsional dan progresif**: dapat berkembang dan berubah melalui keputusan pemain |
 | **Penampilan Aktual** | Penampilan, pakaian, dan konfigurasi avatar (addendum 01 §5, §6, §12) |
 | **Orientasi Seksual** | Terpisah dari identitas dan ekspresi |
 | **Preferensi Hubungan** | Pilihan jalur hubungan (addendum 01 §11) |
@@ -127,7 +127,7 @@ Angka, durasi, dan formula belum ditetapkan dan memerlukan persetujuan.
 | Tahap (GDD §17) | Isi |
 |---|---|
 | 1 | Model data karakter (termasuk data terpisah di §1) dan preferensi tema per profil |
-| 2 | Character Creator: identitas gender, ekspresi gender awal, avatar, tema awal |
+| 2 | Character Creator: identitas gender, avatar, tema awal; atribut ekspresi gender disiapkan di data dengan nilai awal netral (tidak ditanyakan) |
 | 7 | Mekanik unlock Cross-Expression, stat Feminisasi dan Maskulinisasi, Keraguan, perkembangan aksen personal, reaksi NPC |
 
 Masih terbuka (memerlukan persetujuan):

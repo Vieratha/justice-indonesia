@@ -155,7 +155,7 @@ Atribut identitas gender, ekspresi gender, dan orientasi seksual mengikuti adden
 
 Stat Feminisasi, stat Maskulinisasi, dan Keraguan karakter (addendum 04 §9–§10) adalah data terpisah dari semua atribut di atas. Perubahannya tidak otomatis mengubah identitas gender.
 
-Identitas gender, ekspresi gender, stat Feminisasi, stat Maskulinisasi, dan **penampilan aktual** karakter (AppearanceProfile, ClothingProfile, AvatarConfiguration) tetap terpisah. Ekspresi gender awal dipilih di Character Creator dan dapat berkembang melalui keputusan pemain.
+Identitas gender, ekspresi gender, stat Feminisasi, stat Maskulinisasi, dan **penampilan aktual** karakter (AppearanceProfile, ClothingProfile, AvatarConfiguration) tetap terpisah. Ekspresi gender **tidak dipilih** di Character Creator: atributnya tetap ada di data karakter dengan nilai awal netral (belum ditentukan) dan berkembang melalui keputusan pemain mulai Tahap 7.
 
 Preferensi tema (tema dasar) adalah preferensi per profil karakter dan terpisah dari data identitas.
 
@@ -178,7 +178,7 @@ Sebelum konfirmasi, pemain melihat potret, avatar seluruh badan, nama dan usia, 
 | Bagian addendum | Tahap |
 |---|---|
 | Model data karakter, akun lokal, profil, slot simpanan, preferensi tema per profil | 1 |
-| Pemilihan profesi dan identitas gender, ekspresi gender awal, tema awal, identitas, penampilan, avatar placeholder, kepribadian, latar daerah, pendidikan, spesialisasi, preferensi hubungan, tinjauan dan konfirmasi | 2 |
+| Pemilihan profesi dan identitas gender, tema awal (ekspresi gender tidak dipilih; nilai awal netral), identitas, penampilan, avatar placeholder, kepribadian, latar daerah, pendidikan, spesialisasi, preferensi hubungan, tinjauan dan konfirmasi | 2 |
 | Integrasi dengan Chapter 1 | 4–5 |
 | Hubungan yang dapat dimainkan | 7 |
 | Rute Cross-Expression dan aksen personal (addendum 04 §9–§10) | 7 |
