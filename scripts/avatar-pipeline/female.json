@@ -1,0 +1,185 @@
+{
+  "comment": "Female base character, pilot set. Source images share one 944x1680 canvas (Canva edits of one generated base). Boxes are [x0, y0, x1, y1] in source pixels.",
+  "character": "perempuan",
+  "sourceDir": "scripts/avatar-pipeline/sources/female",
+  "base": "cepol.png",
+  "palette": {
+    "skin": "k2",
+    "hair": "cokelat-tua"
+  },
+  "frame": {
+    "hairTopY": 8,
+    "feetY": 351.5,
+    "centerX": 100,
+    "pxPerUnit": 5
+  },
+  "headZone": [
+    370,
+    30,
+    575,
+    242
+  ],
+  "chinY": 242,
+  "features": {
+    "brows": {
+      "boxes": [
+        [
+          412,
+          132,
+          458,
+          158
+        ],
+        [
+          486,
+          132,
+          534,
+          158
+        ]
+      ],
+      "key": "brows/tipis/netral",
+      "tint": "hair"
+    },
+    "eyes": {
+      "boxes": [
+        [
+          414,
+          150,
+          458,
+          180
+        ],
+        [
+          486,
+          150,
+          530,
+          180
+        ]
+      ],
+      "key": "eyes/bulat/netral",
+      "tint": "skin",
+      "shading": true,
+      "irises": [
+        [
+          437.5,
+          165,
+          8,
+          6.5
+        ],
+        [
+          500,
+          165,
+          8,
+          6.5
+        ]
+      ]
+    },
+    "nose": {
+      "boxes": [
+        [
+          456,
+          176,
+          486,
+          200
+        ]
+      ],
+      "key": "nose/kecil",
+      "tint": "skin",
+      "shading": true
+    },
+    "mouth": {
+      "boxes": [
+        [
+          444,
+          203,
+          496,
+          226
+        ]
+      ],
+      "key": "mouth/sedang/netral",
+      "tint": "skin",
+      "shading": true
+    }
+  },
+  "earringBoxes": [
+    [
+      398,
+      193,
+      428,
+      245
+    ],
+    [
+      514,
+      193,
+      544,
+      245
+    ]
+  ],
+  "keys": {
+    "head": "head/oval/normal",
+    "body": "body/seimbang/ramping",
+    "clothing": "clothing/kantor-blazer-celana/seimbang/ramping",
+    "earrings": "accessories/anting"
+  },
+  "hair": [
+    {
+      "id": "cepol",
+      "image": "cepol.png",
+      "mask": "base"
+    },
+    {
+      "id": "panjang-gelombang",
+      "image": "base.png",
+      "mask": "mask-long.png"
+    },
+    {
+      "id": "sedang",
+      "image": "hair-sedang.png",
+      "mask": "diff"
+    }
+  ],
+  "blouseZones": [
+    [
+      420,
+      262,
+      520,
+      314
+    ]
+  ],
+  "skinZones": [
+    [
+      400,
+      236,
+      540,
+      276
+    ],
+    [
+      440,
+      276,
+      500,
+      292
+    ],
+    [
+      450,
+      292,
+      490,
+      312
+    ],
+    [
+      225,
+      700,
+      310,
+      905
+    ],
+    [
+      620,
+      700,
+      712,
+      905
+    ],
+    [
+      405,
+      1490,
+      535,
+      1562
+    ]
+  ]
+}
