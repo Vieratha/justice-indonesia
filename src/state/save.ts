@@ -1,6 +1,6 @@
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/theme.ts'
 import { normalizeCasework, type Casework } from './casework.ts'
-import { defaultCharacter, displayName, normalizeCharacter, splitName, type CharacterData } from './character.ts'
+import { defaultCharacter, displayName, normalizeCharacter, splitName, type CharacterData, type Gender } from './character.ts'
 
 // Local persistence (Tahap 1). One LocalStorage key per record (D7):
 //   justice-indonesia:profile:<id>        CharacterProfile — identity and preferences
@@ -236,6 +236,15 @@ export function updateProfile(profile: CharacterProfile, patch: Partial<Pick<Cha
   const next: CharacterProfile = { ...profile, ...patch, version: PROFILE_VERSION, updatedAt: new Date().toISOString() }
   writeVerified(profileKey(next.id), next)
   return next
+}
+
+/**
+ * Fills in the gender identity of a profile that has none yet (Tahap 1 profiles). The player picks it; nothing is
+ * guessed, and only identity.gender changes: profession, appearance, clothing, theme and save slots stay as they are.
+ */
+export function completeGender(profile: CharacterProfile, gender: Gender): CharacterProfile {
+  if (profile.character.identity.gender) throw new SaveError('Identitas gender sudah terisi.')
+  return updateProfile(profile, { character: { ...profile.character, identity: { ...profile.character.identity, gender } } })
 }
 
 /**

@@ -1,8 +1,10 @@
+import { useId, useState } from 'react'
 import { MOCK_PLAYER } from '../../data/mock/player'
-import { ageOn, GENDERS, OUTFITS, professionLabel } from '../../state/character'
+import { ageOn, GENDERS, OUTFITS, professionLabel, type Gender } from '../../state/character'
 import { profileName, type CharacterProfile } from '../../state/save'
 import type { Competencies, SocialStats } from '../../types/game'
 import { Avatar } from '../avatar/Avatar'
+import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { EmptyState } from '../components/EmptyState'
 import { ProgressBar } from '../components/ProgressBar'
@@ -21,7 +23,31 @@ const COMPETENCIES: { key: keyof Competencies; label: string }[] = [
 // shortcut: 1–5 levels is a display placeholder, not a GDD scale; set when the progression system is built (Tahap 8).
 const LEVELS = 5
 
-export function CareerProfile({ profile, rank, office }: { profile: CharacterProfile; rank: string; office: string }) {
+/**
+ * Tahap 1 profiles have no gender identity. They stay playable with the neutral placeholder avatar; the player may fill
+ * it in here (never asked on load, never guessed). Once set it picks the illustrated base and is not changed here.
+ */
+function CompleteGender({ onSave }: { onSave: (g: Gender) => void }) {
+  const [pick, setPick] = useState<Gender | null>(null)
+  const name = useId()
+  return (
+    <fieldset className="mt-4 rounded border border-line bg-beige/40 p-3 text-sm">
+      <legend className="px-1 font-medium text-ink">Lengkapi identitas gender</legend>
+      <p className="text-xs text-ink-soft">Profil ini dibuat sebelum ada pilihan gender, jadi avatar memakai siluet netral. Pilihan ini opsional dan hanya mengisi identitas gender; profesi, penampilan, pakaian, progres, dan simpanan tidak berubah.</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {GENDERS.map((g) => (
+          <label key={g.id} className={`flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 has-focus-visible:outline-2 has-focus-visible:outline-brass-dark ${pick === g.id ? 'border-2 border-brass-dark bg-beige-dark font-semibold' : 'border-line bg-paper'}`}>
+            <input type="radio" name={name} className="sr-only" checked={pick === g.id} onChange={() => setPick(g.id)} />
+            {g.label}
+          </label>
+        ))}
+      </div>
+      <Button size="sm" variant="primary" className="mt-3" disabled={!pick} onClick={() => pick && onSave(pick)}>Simpan identitas gender</Button>
+    </fieldset>
+  )
+}
+
+export function CareerProfile({ profile, rank, office, onCompleteGender }: { profile: CharacterProfile; rank: string; office: string; onCompleteGender: (g: Gender) => void }) {
   const c = profile.character
   const name = profileName(profile)
   const age = ageOn(c.identity.birthDate)
@@ -41,7 +67,7 @@ export function CareerProfile({ profile, rank, office }: { profile: CharacterPro
       <PageHeader title="Profil Karier" breadcrumb={[{ label: 'Ruang Kerja', to: '/office' }, { label: 'Profil Karier' }]} actions={<PrototypeTag note="Angka statistik masih data contoh" />} />
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <Card>
-          <Avatar appearance={c.appearance} outfit={OUTFITS.find((o) => o.id === c.clothing.kantor)!} label={`Avatar ${name}`} className="mx-auto h-72 w-auto" />
+          <Avatar base={c.identity.gender} appearance={c.appearance} outfit={OUTFITS.find((o) => o.id === c.clothing.kantor)!} label={`Avatar ${name}`} className="mx-auto h-72 w-auto" />
           <p className="mt-3 text-center font-serif text-xl text-ink">{name}</p>
           <dl className="mt-4 divide-y divide-line text-sm">
             {facts.map(([k, v]) => (
@@ -51,6 +77,7 @@ export function CareerProfile({ profile, rank, office }: { profile: CharacterPro
               </div>
             ))}
           </dl>
+          {!c.identity.gender && <CompleteGender onSave={onCompleteGender} />}
         </Card>
 
         <div className="space-y-6">

@@ -90,6 +90,7 @@ export const APPEARANCE_OPTIONS = {
     { id: 'k4', label: 'Sawo matang', color: '#c08660' }, { id: 'k5', label: 'Cokelat', color: '#9a6646' }, { id: 'k6', label: 'Gelap', color: '#6f4631' },
   ],
   face: [{ id: 'oval', label: 'Oval' }, { id: 'bulat', label: 'Bulat' }, { id: 'persegi', label: 'Persegi' }],
+  cheeks: [{ id: 'normal', label: 'Normal' }, { id: 'sedikit-berisi', label: 'Sedikit berisi' }, { id: 'berisi', label: 'Berisi' }, { id: 'tirus', label: 'Tirus' }],
   eyes: [{ id: 'bulat', label: 'Bulat' }, { id: 'sipit', label: 'Sipit' }, { id: 'tajam', label: 'Tajam' }],
   eyeColor: [
     { id: 'hitam', label: 'Hitam', color: '#1d1d1f' }, { id: 'cokelat-tua', label: 'Cokelat tua', color: '#3b2a20' },
@@ -213,7 +214,7 @@ export const initialAttraction = (g: Gender | null, r: CharacterData['relationsh
   r.preference ?? (g === 'laki-laki' ? 'perempuan' : g === 'perempuan' ? 'laki-laki' : null)
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  height: 'sedang', bodyType: 'sedang', proportion: 'seimbang', skin: 'k3', face: 'oval', eyes: 'bulat', eyeColor: 'cokelat-tua',
+  height: 'sedang', bodyType: 'sedang', proportion: 'seimbang', skin: 'k3', face: 'oval', cheeks: 'normal', eyes: 'bulat', eyeColor: 'cokelat-tua',
   brows: 'lurus', nose: 'sedang', lips: 'sedang', hair: 'pendek-rapi', hairColor: 'hitam', facialHair: 'tidak-ada',
   glasses: false, earrings: false, mole: false, freckles: false, scar: false,
 }

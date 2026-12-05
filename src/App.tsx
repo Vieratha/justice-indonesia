@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { MOCK_PLAYER } from './data/mock/player'
 import { initialCasework, type Casework, type Outcome } from './state/casework'
-import { OUTFITS, professionLabel } from './state/character'
-import { createProfile, listProfiles, migrateLegacyData, profileName, updateProfile, validSaves, writeSave, type CharacterProfile, type SaveGame } from './state/save'
+import { OUTFITS, professionLabel, type Gender } from './state/character'
+import { completeGender, createProfile, listProfiles, migrateLegacyData, profileName, updateProfile, validSaves, writeSave, type CharacterProfile, type SaveGame } from './state/save'
 import { Avatar } from './ui/avatar/Avatar'
 import { ToastProvider } from './ui/components/Toast'
 import { useToast } from './ui/components/toastContext'
@@ -31,11 +31,11 @@ type Session = { profile: CharacterProfile; chapter: number; casework: Casework 
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-function Screen({ route, session, rank, office, onThemeChange }: { route: Route; session: Session; rank: string; office: string; onThemeChange: (t: ThemeId) => void }) {
+function Screen({ route, session, rank, office, onThemeChange, onCompleteGender }: { route: Route; session: Session; rank: string; office: string; onThemeChange: (t: ThemeId) => void; onCompleteGender: (g: Gender) => void }) {
   switch (route.name) {
     case 'office': return <Office profile={session.profile} />
     case 'chapter': return <ChapterOverview />
-    case 'career': return <CareerProfile profile={session.profile} rank={rank} office={office} />
+    case 'career': return <CareerProfile profile={session.profile} rank={rank} office={office} onCompleteGender={onCompleteGender} />
     case 'case': return <CaseWorkspace id={route.id} tab={route.tab} profession={session.profile.character.profession} />
     case 'archive': return <Archive />
     case 'dev-components': return <ComponentCatalog />
@@ -158,6 +158,15 @@ function Game() {
     }
   }
 
+  const setGender = (gender: Gender) => {
+    try {
+      setSession({ ...session, profile: completeGender(session.profile, gender) })
+      toast({ title: 'Identitas gender tersimpan', tone: 'success' })
+    } catch (e) {
+      toast({ title: 'Identitas gender tidak tersimpan', message: errorText(e), tone: 'danger' })
+    }
+  }
+
   // One engine action (Tahap 4). Errors leave the state unchanged. A new day is a checkpoint, so it autosaves.
   const act = (fn: (s: Casework) => Outcome) => {
     const out = fn(session.casework)
@@ -183,11 +192,11 @@ function Game() {
     <AppShell
       route={route}
       title={`${professionLabel(character.profession)} ${profileName(session.profile)}`}
-      portrait={<Avatar appearance={character.appearance} outfit={OUTFITS.find((o) => o.id === character.clothing.kantor)!} view="portrait" label={`Potret ${profileName(session.profile)}`} className="h-full w-full" />}
+      portrait={<Avatar base={character.identity.gender} appearance={character.appearance} outfit={OUTFITS.find((o) => o.id === character.clothing.kantor)!} view="portrait" label={`Potret ${profileName(session.profile)}`} className="h-full w-full" />}
       office={office}
       rank={rank}
       chapter={session.chapter} resources={{ energy, energyMax, budget, day, dayMax }} onSave={() => navigate('/saves')}>
-      <Screen route={route} session={session} rank={rank} office={office} onThemeChange={changeTheme} />
+      <Screen route={route} session={session} rank={rank} office={office} onThemeChange={changeTheme} onCompleteGender={setGender} />
     </AppShell>
     </CaseworkContext>
   )

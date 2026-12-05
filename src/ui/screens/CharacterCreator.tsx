@@ -7,7 +7,8 @@ import {
 import { citiesFor, GAME_CITY, PROVINCES } from '../../state/locations'
 import type { CharacterProfile } from '../../state/save'
 import { Avatar } from '../avatar/Avatar'
-import { EXPRESSIONS, type Expression } from '../avatar/layers'
+import { avatarPieces } from '../avatar/assets'
+import { EXPRESSIONS, standIns, type Expression } from '../avatar/layers'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { Modal } from '../components/Modal'
@@ -203,6 +204,7 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
           <Choice legend="Proporsi" value={c.appearance.proportion} onChange={(v) => setLook({ proportion: v })} options={O.proportion} />
           <Choice legend="Warna kulit" cols={4} value={c.appearance.skin} onChange={(v) => setLook({ skin: v })} options={O.skin} />
           <Choice legend="Bentuk wajah" value={c.appearance.face} onChange={(v) => setLook({ face: v })} options={O.face} />
+          <Choice legend="Pipi" value={c.appearance.cheeks} onChange={(v) => setLook({ cheeks: v })} options={O.cheeks} />
           <Choice legend="Bentuk mata" value={c.appearance.eyes} onChange={(v) => setLook({ eyes: v })} options={O.eyes} />
           <Choice legend="Warna mata" cols={4} value={c.appearance.eyeColor} onChange={(v) => setLook({ eyeColor: v })} options={O.eyeColor} />
           <Choice legend="Alis" value={c.appearance.brows} onChange={(v) => setLook({ brows: v })} options={O.brows} />
@@ -302,7 +304,7 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
       body = (
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <Avatar appearance={c.appearance} outfit={OUTFITS.find((o) => o.id === c.clothing.kantor)!} view="portrait" label={`Potret ${name}`} className="h-28 w-28 rounded-full border-2 border-brass-dark bg-beige" />
+            <Avatar base={c.identity.gender} appearance={c.appearance} outfit={OUTFITS.find((o) => o.id === c.clothing.kantor)!} view="portrait" label={`Potret ${name}`} className="h-28 w-28 rounded-full border-2 border-brass-dark bg-beige" />
             <div>
               <p className="font-serif text-2xl text-ink">{name}</p>
               <p className="text-sm text-ink-soft">{professionLabel(c.profession)} · {label(GENDERS, c.identity.gender)}</p>
@@ -371,8 +373,23 @@ export function CharacterCreator({ profile, onPersist, onExit, onConfirm }: {
 
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <Card title="Pratinjau">
-            <Avatar appearance={c.appearance} outfit={outfit} expression={expression} label={`Avatar ${name}, pakaian ${outfit.label}, ekspresi ${label(EXPRESSIONS, expression)}`} className="mx-auto h-80 w-auto" />
-            <p className="mt-2 text-center text-xs text-ink-soft">Pakaian {label(OUTFIT_CATEGORIES, previewCat).toLowerCase()} · aset sementara</p>
+            <Avatar base={c.identity.gender} appearance={c.appearance} outfit={outfit} expression={expression} label={`Avatar ${name}, pakaian ${outfit.label}, ekspresi ${label(EXPRESSIONS, expression)}`} className="mx-auto h-80 w-auto" />
+            {(() => {
+              const pieces = avatarPieces(c.identity.gender, c.appearance, outfit, expression), missing = standIns(pieces)
+              const note = (text: string) => <p role="status" className="mt-2 rounded border border-burgundy/40 bg-paper px-2 py-1 text-xs text-burgundy">{text}</p>
+              return (
+                <>
+                  <p className="mt-2 text-center text-xs text-ink-soft">Pakaian {label(OUTFIT_CATEGORIES, previewCat).toLowerCase()}{pieces.length > 0 && ' · ilustrasi (set pilot AI)'}</p>
+                  {!pieces.length && note(c.identity.gender ? `Aset ilustrasi untuk karakter ${label(GENDERS, c.identity.gender).toLowerCase()} belum tersedia. Semua pilihan tetap tersimpan.` : 'Pilih identitas gender untuk menampilkan ilustrasi avatar.')}
+                  {missing.length > 0 && (
+                    <div role="status" className="mt-2 rounded border border-burgundy/40 bg-paper px-2 py-1 text-xs text-burgundy">
+                      <p>Ilustrasi sementara, aset pilihan ini belum tersedia. Pilihan Anda tetap tersimpan.</p>
+                      <ul className="mt-1 list-disc pl-4">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
+                    </div>
+                  )}
+                </>
+              )
+            })()}
             <label className="mt-3 block text-sm">
               <span className="mb-1 block text-ink-soft">Ekspresi</span>
               <select className={inputCls} value={expression} onChange={(e) => setExpression(e.target.value as Expression)}>

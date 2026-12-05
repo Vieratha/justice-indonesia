@@ -219,6 +219,41 @@ check('Tahap 1 (v1) profile is read as a confirmed character and left untouched 
   assert.equal(JSON.parse(store.getItem(`${NS}profile:old`)!).version, 2, 'written as v2 only on an explicit change')
 })
 
+check('Tahap 1 profile without gender: playable as is, gender only filled in by the player, nothing else changes', () => {
+  reset(); S.migrateLegacyData()
+  const v1 = JSON.stringify({ version: 1, id: 'old', name: 'Raka Adi Pradipta', profession: 'advokat', preferences: { theme: 'mawar-arsip' }, createdAt: '2026-12-04T00:00:00Z', updatedAt: '2026-12-04T00:00:00Z' })
+  const slot = JSON.stringify({ version: 2, profileId: 'old', slot: 2, chapter: 1, savedAt: '2026-12-04T01:00:00Z' })
+  store.setItem(`${NS}profile:old`, v1); store.setItem(`${NS}save:old:2`, slot)
+  const before = S.listProfiles()[0]
+  const p = before.profile!
+  assert.equal(p.character.identity.gender, null, 'never guessed')
+  assert.equal(S.validSaves(before).length, 1, 'still loadable')
+  assert.equal(S.listProfiles()[0].profile?.character.identity.gender, null, 'loading twice asks and writes nothing')
+  assert.equal(store.getItem(`${NS}profile:old`), v1)
+
+  const done = S.completeGender(p, 'perempuan')
+  const after = S.listProfiles()[0]
+  assert.equal(after.profile!.character.identity.gender, 'perempuan')
+  assert.deepEqual({ ...after.profile!.character, identity: { ...after.profile!.character.identity, gender: null } }, p.character) // only gender changed
+  assert.deepEqual([after.profile!.status, after.profile!.preferences, after.profile!.createdAt], [p.status, p.preferences, p.createdAt]) // status, theme, creation date kept
+  assert.equal(store.getItem(`${NS}save:old:2`), slot, 'save slot untouched')
+  assert.deepEqual(after.slots, before.slots)
+  assert.equal(S.validSaves(after).length, 1)
+
+  const raw = store.getItem(`${NS}profile:old`)
+  assert.throws(() => S.completeGender(done, 'laki-laki'), S.SaveError) // an existing gender is not overwritten here
+  assert.equal(store.getItem(`${NS}profile:old`), raw)
+})
+
+check('v2 profile with an unknown gender reads as no gender, without rewriting it', () => {
+  reset(); S.migrateLegacyData()
+  const d = S.createProfile('Sekar')
+  const bad = JSON.stringify({ ...d, status: 'confirmed', character: { ...d.character, identity: { ...d.character.identity, gender: 'robot' } } })
+  store.setItem(`${NS}profile:${d.id}`, bad)
+  assert.equal(S.listProfiles()[0].profile?.character.identity.gender, null)
+  assert.equal(store.getItem(`${NS}profile:${d.id}`), bad)
+})
+
 check('draft: created from the Main Menu name, saved per step, confirmed explicitly', () => {
   reset(); S.migrateLegacyData()
   const d = S.createProfile('Sekar Ayu Lestari')
